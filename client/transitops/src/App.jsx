@@ -11,6 +11,7 @@ import Trips from './pages/Trips/Trips';
 import Maintenance from './pages/Maintenance/Maintenance';
 import FuelExpenses from './pages/FuelExpenses/FuelExpenses';
 import Analytics from './pages/Analytics/Analytics';
+import Settings from './pages/Settings/index';
 import SignIn from './pages/Auth/SignIn';
 import SignUp from './pages/Auth/SignUp';
 
@@ -30,6 +31,7 @@ function AppRoutes() {
         <Route path="/maintenance" element={<Maintenance />} />
         <Route path="/fuel" element={<FuelExpenses />} />
         <Route path="/analytics" element={<Analytics />} />
+        <Route path="/settings" element={<Settings />} />
         <Route index element={<Navigate to="/dashboard" replace />} />
         <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Route>

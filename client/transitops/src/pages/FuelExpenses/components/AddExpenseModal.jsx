@@ -10,6 +10,11 @@ const initialFormState = {
   maintenance: '',
 };
 
+const inputBase =
+  "w-full rounded-xl border-2 outline-none transition-all duration-200 bg-white focus:ring-4 focus:ring-[var(--accent-soft)]";
+const inputNormal = "border-[var(--card-border)] focus:border-[var(--accent)]";
+const inputError = "border-red-400 bg-red-50/50";
+
 const AddExpenseModal = ({ onClose, onSave }) => {
   const [formData, setFormData] = useState(initialFormState);
   const [errors, setErrors] = useState({});
@@ -77,16 +82,18 @@ const AddExpenseModal = ({ onClose, onSave }) => {
 
       <div className="relative w-full max-w-lg bg-white rounded-3xl shadow-2xl animate-fade-in max-h-[90vh] overflow-y-auto">
         {/* Header */}
-        <div className="flex items-center justify-between p-6 border-b border-[var(--card)]">
-          <div>
-            <div className="flex items-center gap-2">
+        <div className="flex items-center justify-between p-6 border-b border-[var(--card-border)]">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-red-50 flex items-center justify-center">
               <Receipt className="w-5 h-5 text-red-500" />
-              <h2 className="text-xl font-bold text-[var(--accent)]">Add Expense</h2>
             </div>
-            <p className="text-sm text-[var(--text)]/50 mt-0.5">Record toll, misc, or trip expenses</p>
+            <div>
+              <h2 className="text-xl font-bold text-[var(--text-main)]">Add Expense</h2>
+              <p className="text-sm text-[var(--text-muted)] mt-0.5">Record toll, misc, or trip expenses</p>
+            </div>
           </div>
-          <button onClick={onClose} className="p-2 rounded-xl hover:bg-[var(--card)] transition-colors">
-            <X className="w-5 h-5 text-[var(--text)]/50" />
+          <button onClick={onClose} className="p-2 rounded-xl hover:bg-[var(--background)] transition-colors text-[var(--text-muted)]">
+            <X className="w-5 h-5" />
           </button>
         </div>
 
@@ -94,23 +101,21 @@ const AddExpenseModal = ({ onClose, onSave }) => {
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
           {isLoading ? (
             <div className="flex items-center justify-center py-12">
-              <Loader2 className="w-8 h-8 text-[var(--primary)] animate-spin" />
-              <span className="ml-3 text-[var(--text)]/50">Loading...</span>
+              <Loader2 className="w-8 h-8 text-[var(--accent)] animate-spin" />
+              <span className="ml-3 text-[var(--text-muted)]">Loading data...</span>
             </div>
           ) : (
             <>
               {/* Vehicle */}
-              <div>
-                <label className="block text-sm font-semibold text-[var(--text)] mb-1.5">Vehicle *</label>
+              <div className="space-y-1.5">
+                <label className="block text-sm font-semibold text-[var(--text-main)]">Vehicle *</label>
                 <div className="relative">
-                  <Truck className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text)]/40" />
+                  <Truck className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text-muted)]" />
                   <select
                     name="vehicle"
                     value={formData.vehicle}
                     onChange={handleChange}
-                    className={`w-full pl-10 pr-4 py-3 rounded-2xl border-2 outline-none transition-all duration-200 appearance-none cursor-pointer ${
-                      errors.vehicle ? 'border-red-400 bg-red-50/50' : 'border-[var(--card)] bg-white focus:border-[var(--primary)] focus:ring-4 focus:ring-[var(--primary)]/10'
-                    }`}
+                    className={`${inputBase} pl-10 pr-4 py-3 appearance-none cursor-pointer ${errors.vehicle ? inputError : inputNormal}`}
                   >
                     <option value="">Select a vehicle</option>
                     {vehicles.map((v) => (
@@ -120,21 +125,21 @@ const AddExpenseModal = ({ onClose, onSave }) => {
                     ))}
                   </select>
                 </div>
-                {errors.vehicle && <p className="mt-1 text-xs text-red-500">{errors.vehicle}</p>}
+                {errors.vehicle && <p className="text-xs text-red-500">{errors.vehicle}</p>}
               </div>
 
               {/* Trip (Optional) */}
-              <div>
-                <label className="block text-sm font-semibold text-[var(--text)] mb-1.5">
-                  Trip <span className="text-[var(--text)]/40 font-normal">(optional)</span>
+              <div className="space-y-1.5">
+                <label className="block text-sm font-semibold text-[var(--text-main)]">
+                  Trip <span className="text-[var(--text-muted)] font-normal">(optional)</span>
                 </label>
                 <div className="relative">
-                  <MapPin className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text)]/40" />
+                  <MapPin className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text-muted)]" />
                   <select
                     name="trip"
                     value={formData.trip}
                     onChange={handleChange}
-                    className="w-full pl-10 pr-4 py-3 rounded-2xl border-2 border-[var(--card)] bg-white outline-none focus:border-[var(--primary)] focus:ring-4 focus:ring-[var(--primary)]/10 transition-all duration-200 appearance-none cursor-pointer"
+                    className={`${inputBase} pl-10 pr-4 py-3 appearance-none cursor-pointer ${inputNormal}`}
                   >
                     <option value="">No trip linked</option>
                     {trips.map((t) => (
@@ -147,16 +152,12 @@ const AddExpenseModal = ({ onClose, onSave }) => {
               </div>
 
               {/* Amounts */}
-              <div className="bg-[var(--background)]/30 rounded-2xl p-4 border border-[var(--card)]">
-                <h3 className="text-sm font-semibold text-[var(--text)]/60 mb-3 flex items-center gap-2">
-                  <IndianRupee className="w-4 h-4" />
-                  Amount Details
-                </h3>
+              <div className="bg-[var(--background)]/30 rounded-2xl p-4 border border-[var(--card-border)] space-y-4">
                 <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-sm font-semibold text-[var(--text)] mb-1.5">Toll Amount</label>
+                  <div className="space-y-1.5">
+                    <label className="block text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider">Toll Amount</label>
                     <div className="relative">
-                      <IndianRupee className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-green-500" />
+                      <IndianRupee className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-emerald-500" />
                       <input
                         type="number"
                         name="toll"
@@ -164,18 +165,14 @@ const AddExpenseModal = ({ onClose, onSave }) => {
                         onChange={handleChange}
                         min="0"
                         placeholder="0"
-                        className={`w-full pl-10 pr-4 py-3 rounded-2xl border-2 outline-none transition-all duration-200 ${
-                          errors.toll ? 'border-red-400 bg-red-50/50' : 'border-[var(--card)] bg-white focus:border-[var(--primary)] focus:ring-4 focus:ring-[var(--primary)]/10'
-                        }`}
+                        className={`${inputBase} pl-10 pr-4 py-2.5 ${errors.toll ? inputError : inputNormal}`}
                       />
                     </div>
                   </div>
-                  <div>
-                    <label className="block text-sm font-semibold text-[var(--text)] mb-1.5">
-                      Other <span className="text-[var(--text)]/40 font-normal">(misc)</span>
-                    </label>
+                  <div className="space-y-1.5">
+                    <label className="block text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider">Other</label>
                     <div className="relative">
-                      <Wrench className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-orange-500" />
+                      <Wrench className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-amber-500" />
                       <input
                         type="number"
                         name="other"
@@ -183,20 +180,19 @@ const AddExpenseModal = ({ onClose, onSave }) => {
                         onChange={handleChange}
                         min="0"
                         placeholder="0"
-                        className="w-full pl-10 pr-4 py-3 rounded-2xl border-2 border-[var(--card)] bg-white outline-none focus:border-[var(--primary)] focus:ring-4 focus:ring-[var(--primary)]/10 transition-all duration-200"
+                        className={`${inputBase} pl-10 pr-4 py-2.5 ${errors.other ? inputError : inputNormal}`}
                       />
                     </div>
                   </div>
                 </div>
+                {errors.toll && <p className="text-xs text-red-500">{errors.toll}</p>}
               </div>
 
               {/* Estimated Total */}
               {estimatedTotal > 0 && (
-                <div className="bg-gradient-to-r from-red-50 to-amber-50 rounded-2xl p-4 border border-red-200/50">
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm font-medium text-[var(--text)]/70">Estimated Total</span>
-                    <span className="text-xl font-bold text-[var(--accent)]">{formatCurrency(estimatedTotal)}</span>
-                  </div>
+                <div className="flex items-center justify-between px-4 py-3 rounded-2xl bg-red-50 border border-red-100">
+                  <span className="text-sm font-medium text-red-700">Estimated Total</span>
+                  <span className="text-lg font-extrabold text-red-700">{formatCurrency(estimatedTotal)}</span>
                 </div>
               )}
 
@@ -205,14 +201,14 @@ const AddExpenseModal = ({ onClose, onSave }) => {
                 <button
                   type="button"
                   onClick={onClose}
-                  className="flex-1 py-3 px-6 rounded-2xl border-2 border-[var(--card)] font-semibold text-[var(--text)]/60 hover:bg-[var(--background)] transition-all duration-200"
+                  className="flex-1 py-3 px-6 rounded-xl border-2 border-[var(--card-border)] font-semibold text-[var(--text-muted)] hover:bg-[var(--background)] transition-all duration-200"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSaving || isLoading}
-                  className="flex-1 py-3 px-6 rounded-2xl bg-gradient-to-r from-red-500 to-red-600 text-white font-semibold shadow-lg shadow-red-500/20 hover:shadow-xl transition-all duration-200 disabled:opacity-50 flex items-center justify-center gap-2"
+                  className="flex-1 py-3 px-6 rounded-xl bg-gradient-to-r from-red-500 to-red-600 text-white font-semibold shadow-lg shadow-red-500/20 hover:shadow-xl transition-all duration-200 disabled:opacity-50 flex items-center justify-center gap-2"
                 >
                   {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
                   {isSaving ? 'Saving...' : 'Add Expense'}

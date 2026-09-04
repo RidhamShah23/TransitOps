@@ -18,6 +18,7 @@ import ExpensesTable from './components/ExpensesTable';
 import AddFuelLogModal from './components/AddFuelLogModal';
 import AddExpenseModal from './components/AddExpenseModal';
 import LoadingSpinner from '../../components/ui/LoadingSpinner';
+import StatCard from '../../components/dashboard/StatCard';
 
 const TABS = [
   { id: 'fuel', label: 'Fuel Logs', icon: Fuel },
@@ -132,8 +133,8 @@ const FuelExpenses = () => {
           <div className="w-16 h-16 rounded-2xl bg-red-100 flex items-center justify-center mx-auto mb-4">
             <AlertTriangle className="w-8 h-8 text-red-500" />
           </div>
-          <h2 className="text-2xl font-bold text-[var(--text)] mb-2">Access Restricted</h2>
-          <p className="text-[var(--text)]/50">
+          <h2 className="text-2xl font-bold text-[var(--text-main)] mb-2">Access Restricted</h2>
+          <p className="text-[var(--text-muted)]">
             Only Financial Analysts and Fleet Managers can access this page.
           </p>
         </div>
@@ -147,7 +148,7 @@ const FuelExpenses = () => {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold text-[var(--accent)] tracking-tight">Fuel & Expenses</h1>
-          <p className="mt-1 text-[var(--text)]/50">
+          <p className="mt-1 text-[var(--text-muted)]">
             Track fuel consumption, tolls, and miscellaneous costs
           </p>
         </div>
@@ -155,10 +156,10 @@ const FuelExpenses = () => {
           <button
             onClick={fetchData}
             disabled={isLoading}
-            className="p-2.5 rounded-xl border-2 border-[var(--card)] bg-white hover:bg-[var(--background)] transition-all duration-200"
+            className="p-2.5 rounded-xl border border-[var(--card-border)] bg-white hover:bg-[var(--background)] transition-all duration-200 text-[var(--text-muted)] hover:text-[var(--text-main)] shadow-sm"
             title="Refresh"
           >
-            <RefreshCw className={`w-5 h-5 text-[var(--text)]/60 ${isLoading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-5 h-5 ${isLoading ? 'animate-spin' : ''}`} />
           </button>
           {canManage && activeTab === 'fuel' && (
             <button
@@ -210,7 +211,7 @@ const FuelExpenses = () => {
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-1 p-1 rounded-2xl bg-[var(--card)]/50 border border-[var(--card)] w-fit">
+      <div className="flex gap-1 p-1 rounded-2xl bg-[var(--card-border)]/50 border border-[var(--card-border)] w-fit">
         {TABS.map((tab) => {
           const Icon = tab.icon;
           return (
@@ -220,7 +221,7 @@ const FuelExpenses = () => {
               className={`flex items-center gap-2 px-5 py-2.5 rounded-xl font-medium text-sm transition-all duration-200 ${
                 activeTab === tab.id
                   ? 'bg-white text-[var(--primary)] shadow-sm'
-                  : 'text-[var(--text)]/50 hover:text-[var(--text)]/70'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
               }`}
             >
               <Icon className="w-4 h-4" />
@@ -232,13 +233,13 @@ const FuelExpenses = () => {
 
       {/* Search */}
       <div className="relative flex-1 max-w-xs">
-        <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-[var(--text)]/40" />
+        <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-[var(--text-muted)]" />
         <input
           type="text"
           placeholder={activeTab === 'fuel' ? 'Search by vehicle...' : 'Search vehicle, trip...'}
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          className="w-full pl-11 pr-4 py-2.5 rounded-2xl border-2 border-[var(--card)] bg-white outline-none focus:border-[var(--primary)] focus:ring-4 focus:ring-[var(--primary)]/10 transition-all duration-200"
+          className="w-full pl-11 pr-4 py-2.5 rounded-xl border border-[var(--card-border)] bg-white outline-none focus:border-[var(--accent)] focus:ring-4 focus:ring-[var(--accent-soft)] transition-all duration-200"
         />
       </div>
 
@@ -270,15 +271,5 @@ const FuelExpenses = () => {
     </div>
   );
 };
-
-const StatCard = ({ label, value, color, icon: Icon }) => (
-  <div className="bg-white rounded-2xl p-4 border border-[var(--card)] shadow-sm hover:shadow-md transition-all duration-200">
-    <div className="flex items-center justify-between mb-1">
-      <p className="text-xs font-medium text-[var(--text)]/50 uppercase tracking-wider">{label}</p>
-      {Icon && <Icon className="w-4 h-4" style={{ color }} />}
-    </div>
-    <p className="text-2xl font-bold text-[var(--accent)]">{value}</p>
-  </div>
-);
 
 export default FuelExpenses;

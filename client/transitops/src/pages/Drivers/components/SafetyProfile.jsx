@@ -64,19 +64,19 @@ const SafetyProfile = ({ drivers }) => {
       </div>
 
       {/* Safety Compliance Table */}
-      <div className="bg-white rounded-2xl border border-[var(--card)] shadow-sm overflow-hidden">
+      <div className="bg-white rounded-2xl border border-[var(--card-border)] shadow-sm overflow-hidden">
         {/* Header */}
-        <div className="px-6 py-4 border-b border-[var(--card)] flex items-center justify-between">
+        <div className="px-6 py-4 border-b border-[var(--card-border)] flex items-center justify-between">
           <div className="flex items-center gap-2">
             <ShieldCheck className="w-5 h-5 text-[var(--primary)]" />
-            <h3 className="font-semibold text-[var(--text)]">Driver Safety Compliance</h3>
+            <h3 className="font-semibold text-[var(--text-main)]">Driver Safety Compliance</h3>
           </div>
           <div className="flex items-center gap-2">
-            <label className="text-xs text-[var(--text)]/50 font-medium">Sort by:</label>
+            <label className="text-xs text-[var(--text-muted)] font-medium">Sort by:</label>
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
-              className="text-sm border-2 border-[var(--card)] rounded-xl px-3 py-1.5 outline-none focus:border-[var(--primary)] bg-white"
+              className="text-sm border border-[var(--card-border)] rounded-xl px-3 py-1.5 outline-none focus:border-[var(--accent)] bg-white"
             >
               <option value="safetyStatus">Safety Status</option>
               <option value="trips">Most Trips</option>
@@ -89,16 +89,16 @@ const SafetyProfile = ({ drivers }) => {
         <div className="overflow-x-auto">
           <table className="w-full">
             <thead>
-              <tr className="border-b border-[var(--card)] bg-[var(--background)]/50">
-                <th className="px-6 py-3.5 text-left text-xs font-semibold text-[var(--text)]/50 uppercase tracking-wider">Driver</th>
-                <th className="px-6 py-3.5 text-left text-xs font-semibold text-[var(--text)]/50 uppercase tracking-wider">License</th>
-                <th className="px-6 py-3.5 text-center text-xs font-semibold text-[var(--text)]/50 uppercase tracking-wider">Trips</th>
-                <th className="px-6 py-3.5 text-center text-xs font-semibold text-[var(--text)]/50 uppercase tracking-wider">Safety Status</th>
-                <th className="px-6 py-3.5 text-center text-xs font-semibold text-[var(--text)]/50 uppercase tracking-wider">Status</th>
-                <th className="px-6 py-3.5 text-center text-xs font-semibold text-[var(--text)]/50 uppercase tracking-wider">License Expiry</th>
+              <tr className="border-b border-[var(--card-border)] bg-[var(--background)]/50">
+                <th className="px-6 py-3.5 text-left text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">Driver</th>
+                <th className="px-6 py-3.5 text-left text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">License</th>
+                <th className="px-6 py-3.5 text-center text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">Trips</th>
+                <th className="px-6 py-3.5 text-center text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">Safety Status</th>
+                <th className="px-6 py-3.5 text-center text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">Status</th>
+                <th className="px-6 py-3.5 text-center text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">License Expiry</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[var(--card)]">
+            <tbody className="divide-y divide-[var(--card-border)]">
               {sortedDrivers.map((driver) => {
                 const isExpired = new Date(driver.expiry) < new Date();
                 const isSelected = selectedDriver === driver._id;
@@ -120,13 +120,13 @@ const SafetyProfile = ({ drivers }) => {
                           {driver.name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2)}
                         </div>
                         <div>
-                          <p className="font-semibold text-[var(--text)]">{driver.name}</p>
-                          <p className="text-xs text-[var(--text)]/40">{driver.category}</p>
+                          <p className="font-semibold text-[var(--text-main)]">{driver.name}</p>
+                          <p className="text-xs text-[var(--text-muted)]">{driver.category}</p>
                         </div>
                       </div>
                     </td>
                     <td className="px-6 py-4">
-                      <code className="text-xs font-mono bg-[var(--background)] px-2 py-1 rounded-lg text-[var(--text)]/70">
+                        <code className="text-xs font-mono bg-[var(--background)] px-2 py-1 rounded-lg text-[var(--text-muted)]">
                         {driver.licenseNo}
                       </code>
                     </td>
@@ -140,7 +140,7 @@ const SafetyProfile = ({ drivers }) => {
                       <DriverStatusBadge status={driver.status} />
                     </td>
                     <td className="px-6 py-4 text-center">
-                      <span className={`text-sm ${isExpired ? 'text-red-500 font-semibold' : 'text-[var(--text)]/70'}`}>
+                      <span className={`text-sm ${isExpired ? 'text-red-500 font-semibold' : 'text-[var(--text-muted)]'}`}>
                         {new Date(driver.expiry).toLocaleDateString('en-GB', {
                           day: '2-digit',
                           month: 'short',
@@ -158,8 +158,8 @@ const SafetyProfile = ({ drivers }) => {
 
       {/* Selected Driver Details */}
       {selectedDetails && (
-        <div className="bg-white rounded-2xl border border-[var(--card)] shadow-sm p-6 animate-fade-in">
-          <h3 className="font-semibold text-[var(--text)] mb-4 flex items-center gap-2">
+        <div className="bg-white rounded-2xl border border-[var(--card-border)] shadow-sm p-6 animate-fade-in">
+          <h3 className="font-semibold text-[var(--text-main)] mb-4 flex items-center gap-2">
             <UserCheck className="w-5 h-5 text-[var(--primary)]" />
             Driver Details — {selectedDetails.name}
           </h3>
@@ -198,7 +198,7 @@ const SafetyStatCard = ({ icon: Icon, label, value, total, color }) => {
   const percentage = total ? Math.round((value / total) * 100) : 0;
 
   return (
-    <div className="bg-white rounded-2xl p-5 border border-[var(--card)] shadow-sm hover:shadow-md transition-all duration-200">
+    <div className="bg-white rounded-2xl p-5 border border-[var(--card-border)] shadow-sm hover:shadow-md transition-all duration-200">
       <div className="flex items-center justify-between mb-3">
         <div className={`w-10 h-10 ${c.light} rounded-xl flex items-center justify-center`}>
           <Icon className={`w-5 h-5 ${c.text}`} />
@@ -210,7 +210,7 @@ const SafetyStatCard = ({ icon: Icon, label, value, total, color }) => {
         )}
       </div>
       <p className="text-2xl font-bold text-[var(--accent)]">{value}</p>
-      <p className="text-xs text-[var(--text)]/50 mt-0.5">{label}</p>
+      <p className="text-xs text-[var(--text-muted)] mt-0.5">{label}</p>
     </div>
   );
 };
@@ -245,9 +245,9 @@ const DriverStatusBadge = ({ status }) => {
 };
 
 const DetailItem = ({ label, value, highlight }) => (
-  <div className={`p-3 rounded-xl border ${highlight ? 'border-red-200 bg-red-50' : 'border-[var(--card)] bg-[var(--background)]/50'}`}>
-    <p className="text-xs text-[var(--text)]/40 font-medium mb-0.5">{label}</p>
-    <p className={`text-sm font-semibold ${highlight ? 'text-red-600' : 'text-[var(--text)]'}`}>{value}</p>
+  <div className={`p-3 rounded-xl border ${highlight ? 'border-red-200 bg-red-50' : 'border-[var(--card-border)] bg-[var(--background)]/50'}`}>
+    <p className="text-xs text-[var(--text-muted)] font-medium mb-0.5">{label}</p>
+    <p className={`text-sm font-semibold ${highlight ? 'text-red-600' : 'text-[var(--text-main)]'}`}>{value}</p>
   </div>
 );
 

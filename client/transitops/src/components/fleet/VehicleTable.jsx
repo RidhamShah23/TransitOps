@@ -7,7 +7,7 @@ const statusColorMap = {
   RETIRED: 'bg-gray-500',
 };
 
-const VehicleTable = ({ vehicles, onEdit, onDelete }) => {
+const VehicleTable = ({ vehicles, onEdit, onDelete, canManage }) => {
   if (vehicles.length === 0) {
     return (
       <div className="bg-white rounded-2xl border border-[var(--card)] p-12 text-center">
@@ -37,7 +37,9 @@ const VehicleTable = ({ vehicles, onEdit, onDelete }) => {
               <th className="px-5 py-4 text-right text-xs font-semibold text-[var(--text)]/50 uppercase tracking-wider">Odometer</th>
               <th className="px-5 py-4 text-right text-xs font-semibold text-[var(--text)]/50 uppercase tracking-wider">Cost</th>
               <th className="px-5 py-4 text-left text-xs font-semibold text-[var(--text)]/50 uppercase tracking-wider">Status</th>
-              <th className="px-5 py-4 text-center text-xs font-semibold text-[var(--text)]/50 uppercase tracking-wider">Actions</th>
+              {canManage && (
+                <th className="px-5 py-4 text-center text-xs font-semibold text-[var(--text)]/50 uppercase tracking-wider">Actions</th>
+              )}
             </tr>
           </thead>
           <tbody className="divide-y divide-[var(--card)]">
@@ -88,24 +90,26 @@ const VehicleTable = ({ vehicles, onEdit, onDelete }) => {
                       {vehicle.status?.replace('_', ' ')}
                     </span>
                   </td>
-                  <td className="px-5 py-4">
-                    <div className="flex items-center justify-center gap-2">
-                      <button
-                        onClick={() => onEdit(vehicle)}
-                        className="p-2 rounded-xl text-[var(--primary)] hover:bg-[var(--primary)]/10 transition-all duration-200"
-                        title="Edit"
-                      >
-                        <Pencil className="w-4 h-4" />
-                      </button>
-                      <button
-                        onClick={() => onDelete(vehicle._id)}
-                        className="p-2 rounded-xl text-red-400 hover:bg-red-50 transition-all duration-200"
-                        title="Delete"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </div>
-                  </td>
+                  {canManage && (
+                    <td className="px-5 py-4">
+                      <div className="flex items-center justify-center gap-2">
+                        <button
+                          onClick={() => onEdit(vehicle)}
+                          className="p-2 rounded-xl text-[var(--primary)] hover:bg-[var(--primary)]/10 transition-all duration-200"
+                          title="Edit"
+                        >
+                          <Pencil className="w-4 h-4" />
+                        </button>
+                        <button
+                          onClick={() => onDelete(vehicle._id)}
+                          className="p-2 rounded-xl text-red-400 hover:bg-red-50 transition-all duration-200"
+                          title="Delete"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </td>
+                  )}
                 </tr>
               );
             })}

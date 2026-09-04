@@ -9,6 +9,11 @@ const initialFormState = {
   date: new Date().toISOString().split('T')[0],
 };
 
+const inputBase =
+  "w-full rounded-xl border-2 outline-none transition-all duration-200 bg-white focus:ring-4 focus:ring-[var(--accent-soft)]";
+const inputNormal = "border-[var(--card-border)] focus:border-[var(--accent)]";
+const inputError = "border-red-400 bg-red-50/50";
+
 const AddMaintenanceModal = ({ onClose, onSave }) => {
   const [formData, setFormData] = useState(initialFormState);
   const [errors, setErrors] = useState({});
@@ -20,7 +25,6 @@ const AddMaintenanceModal = ({ onClose, onSave }) => {
     const fetchVehicles = async () => {
       try {
         const res = await vehicleAPI.getAll();
-        // Only show vehicles that are not already in maintenance or retired
         setVehicles(res.data.filter((v) => v.status !== 'RETIRED'));
       } catch (err) {
         console.error('Failed to load vehicles', err);
@@ -36,6 +40,7 @@ const AddMaintenanceModal = ({ onClose, onSave }) => {
     if (!formData.vehicle) newErrors.vehicle = 'Please select a vehicle';
     if (!formData.serviceType.trim()) newErrors.serviceType = 'Service type is required';
     if (!formData.cost || Number(formData.cost) <= 0) newErrors.cost = 'Enter valid cost';
+    if (!formData.date) newErrors.date = 'Select a date';
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -66,40 +71,40 @@ const AddMaintenanceModal = ({ onClose, onSave }) => {
 
       <div className="relative w-full max-w-lg bg-white rounded-3xl shadow-2xl animate-fade-in max-h-[90vh] overflow-y-auto">
         {/* Header */}
-        <div className="flex items-center justify-between p-6 border-b border-[var(--card)]">
-          <div>
-            <div className="flex items-center gap-2">
-              <Wrench className="w-5 h-5 text-yellow-500" />
-              <h2 className="text-xl font-bold text-[var(--accent)]">New Service Record</h2>
+        <div className="flex items-center justify-between p-6 border-b border-[var(--card-border)]">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-amber-50 flex items-center justify-center">
+              <Wrench className="w-5 h-5 text-amber-500" />
             </div>
-            <p className="text-sm text-[var(--text)]/50 mt-0.5">Log vehicle maintenance or repair</p>
+            <div>
+              <h2 className="text-xl font-bold text-[var(--text-main)]">New Service Record</h2>
+              <p className="text-sm text-[var(--text-muted)] mt-0.5">Log vehicle maintenance or repair</p>
+            </div>
           </div>
-          <button onClick={onClose} className="p-2 rounded-xl hover:bg-[var(--card)] transition-colors">
-            <X className="w-5 h-5 text-[var(--text)]/50" />
+          <button onClick={onClose} className="p-2 rounded-xl hover:bg-[var(--background)] transition-colors text-[var(--text-muted)]">
+            <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Form */}
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+        <form onSubmit={handleSubmit} className="p-6 space-y-5">
           {isLoading ? (
             <div className="flex items-center justify-center py-12">
-              <Loader2 className="w-8 h-8 text-[var(--primary)] animate-spin" />
-              <span className="ml-3 text-[var(--text)]/50">Loading vehicles...</span>
+              <Loader2 className="w-8 h-8 text-[var(--accent)] animate-spin" />
+              <span className="ml-3 text-[var(--text-muted)]">Loading vehicles...</span>
             </div>
           ) : (
             <>
               {/* Vehicle */}
-              <div>
-                <label className="block text-sm font-semibold text-[var(--text)] mb-1.5">Vehicle *</label>
+              <div className="space-y-1.5">
+                <label className="block text-sm font-semibold text-[var(--text-main)]">Vehicle *</label>
                 <div className="relative">
-                  <Truck className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text)]/40" />
+                  <Truck className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text-muted)]" />
                   <select
                     name="vehicle"
                     value={formData.vehicle}
                     onChange={handleChange}
-                    className={`w-full pl-10 pr-4 py-3 rounded-2xl border-2 outline-none transition-all duration-200 appearance-none cursor-pointer ${
-                      errors.vehicle ? 'border-red-400 bg-red-50/50' : 'border-[var(--card)] bg-white focus:border-[var(--primary)] focus:ring-4 focus:ring-[var(--primary)]/10'
-                    }`}
+                    className={`${inputBase} pl-10 pr-4 py-3 appearance-none cursor-pointer ${errors.vehicle ? inputError : inputNormal}`}
                   >
                     <option value="">Select a vehicle</option>
                     {vehicles.map((v) => (
@@ -109,58 +114,57 @@ const AddMaintenanceModal = ({ onClose, onSave }) => {
                     ))}
                   </select>
                 </div>
-                {errors.vehicle && <p className="mt-1 text-xs text-red-500">{errors.vehicle}</p>}
+                {errors.vehicle && <p className="text-xs text-red-500">{errors.vehicle}</p>}
               </div>
 
               {/* Service Type */}
-              <div>
-                <label className="block text-sm font-semibold text-[var(--text)] mb-1.5">Service Type *</label>
+              <div className="space-y-1.5">
+                <label className="block text-sm font-semibold text-[var(--text-main)]">Service Type *</label>
                 <div className="relative">
-                  <Wrench className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text)]/40" />
+                  <Wrench className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text-muted)]" />
                   <input
                     type="text"
                     name="serviceType"
                     value={formData.serviceType}
                     onChange={handleChange}
-                    placeholder="e.g., Oil Change, Brake Repair, Tire Replacement"
-                    className={`w-full pl-10 pr-4 py-3 rounded-2xl border-2 outline-none transition-all duration-200 ${
-                      errors.serviceType ? 'border-red-400 bg-red-50/50' : 'border-[var(--card)] bg-white focus:border-[var(--primary)] focus:ring-4 focus:ring-[var(--primary)]/10'
-                    }`}
+                    placeholder="e.g., Oil Change, Brake Repair"
+                    className={`${inputBase} pl-10 pr-4 py-3 ${errors.serviceType ? inputError : inputNormal}`}
                   />
                 </div>
-                {errors.serviceType && <p className="mt-1 text-xs text-red-500">{errors.serviceType}</p>}
+                {errors.serviceType && <p className="text-xs text-red-500">{errors.serviceType}</p>}
               </div>
 
-              {/* Date */}
-              <div>
-                <label className="block text-sm font-semibold text-[var(--text)] mb-1.5">Service Date</label>
-                <input
-                  type="date"
-                  name="date"
-                  value={formData.date}
-                  onChange={handleChange}
-                  className="w-full px-4 py-3 rounded-2xl border-2 border-[var(--card)] bg-white outline-none focus:border-[var(--primary)] focus:ring-4 focus:ring-[var(--primary)]/10 transition-all duration-200"
-                />
-              </div>
-
-              {/* Cost */}
-              <div>
-                <label className="block text-sm font-semibold text-[var(--text)] mb-1.5">Cost (₹) *</label>
-                <div className="relative">
-                  <IndianRupee className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-red-400" />
+              <div className="grid grid-cols-2 gap-4">
+                {/* Date */}
+                <div className="space-y-1.5">
+                  <label className="block text-sm font-semibold text-[var(--text-main)]">Date</label>
                   <input
-                    type="number"
-                    name="cost"
-                    value={formData.cost}
+                    type="date"
+                    name="date"
+                    value={formData.date}
                     onChange={handleChange}
-                    min="0"
-                    placeholder="e.g., 5000"
-                    className={`w-full pl-10 pr-4 py-3 rounded-2xl border-2 outline-none transition-all duration-200 ${
-                      errors.cost ? 'border-red-400 bg-red-50/50' : 'border-[var(--card)] bg-white focus:border-[var(--primary)] focus:ring-4 focus:ring-[var(--primary)]/10'
-                    }`}
+                    className={`${inputBase} px-4 py-3 ${errors.date ? inputError : inputNormal}`}
                   />
+                  {errors.date && <p className="text-xs text-red-500">{errors.date}</p>}
                 </div>
-                {errors.cost && <p className="mt-1 text-xs text-red-500">{errors.cost}</p>}
+
+                {/* Cost */}
+                <div className="space-y-1.5">
+                  <label className="block text-sm font-semibold text-[var(--text-main)]">Cost (₹) *</label>
+                  <div className="relative">
+                    <IndianRupee className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-red-400" />
+                    <input
+                      type="number"
+                      name="cost"
+                      value={formData.cost}
+                      onChange={handleChange}
+                      min="0"
+                      placeholder="e.g., 5000"
+                      className={`${inputBase} pl-10 pr-4 py-3 ${errors.cost ? inputError : inputNormal}`}
+                    />
+                  </div>
+                  {errors.cost && <p className="text-xs text-red-500">{errors.cost}</p>}
+                </div>
               </div>
 
               {/* Actions */}
@@ -168,14 +172,14 @@ const AddMaintenanceModal = ({ onClose, onSave }) => {
                 <button
                   type="button"
                   onClick={onClose}
-                  className="flex-1 py-3 px-6 rounded-2xl border-2 border-[var(--card)] font-semibold text-[var(--text)]/60 hover:bg-[var(--background)] transition-all duration-200"
+                  className="flex-1 py-3 px-6 rounded-xl border-2 border-[var(--card-border)] font-semibold text-[var(--text-muted)] hover:bg-[var(--background)] transition-all duration-200"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSaving || isLoading}
-                  className="flex-1 py-3 px-6 rounded-2xl bg-gradient-to-r from-yellow-500 to-orange-500 text-white font-semibold shadow-lg shadow-yellow-500/20 hover:shadow-xl transition-all duration-200 disabled:opacity-50 flex items-center justify-center gap-2"
+                  className="flex-1 py-3 px-6 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-white font-semibold shadow-lg shadow-amber-500/20 hover:shadow-xl transition-all duration-200 disabled:opacity-50 flex items-center justify-center gap-2"
                 >
                   {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
                   {isSaving ? 'Saving...' : 'Create Record'}

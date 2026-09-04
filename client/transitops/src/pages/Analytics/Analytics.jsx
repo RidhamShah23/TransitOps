@@ -208,17 +208,17 @@ const Analytics = () => {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold text-[var(--accent)] tracking-tight">Fleet Analytics</h1>
-          <p className="mt-1 text-[var(--text)]/50">
+          <p className="mt-1 text-[var(--text-muted)]">
             Comprehensive fleet performance insights and cost analysis
           </p>
         </div>
         <button
           onClick={fetchAll}
           disabled={isLoading}
-          className="p-2.5 rounded-xl border-2 border-[var(--card)] bg-white hover:bg-[var(--background)] transition-all duration-200"
+          className="p-2.5 rounded-xl border border-[var(--card-border)] bg-white hover:bg-[var(--background)] transition-all duration-200 text-[var(--text-muted)] hover:text-[var(--text-main)] shadow-sm"
           title="Refresh"
         >
-          <RefreshCw className={`w-5 h-5 text-[var(--text)]/60 ${isLoading ? 'animate-spin' : ''}`} />
+          <RefreshCw className={`w-5 h-5 ${isLoading ? 'animate-spin' : ''}`} />
         </button>
       </div>
 
@@ -236,13 +236,13 @@ const Analytics = () => {
       )}
 
       {/* Tabs */}
-      <div className="flex gap-1 p-1 rounded-2xl bg-[var(--card)]/50 border border-[var(--card)] w-fit">
+      <div className="flex gap-1 p-1 rounded-2xl bg-[var(--card-border)]/50 border border-[var(--card-border)] w-fit">
         <button
           onClick={() => setActiveTab('overview')}
           className={`flex items-center gap-2 px-5 py-2.5 rounded-xl font-medium text-sm transition-all duration-200 ${
             activeTab === 'overview'
               ? 'bg-white text-[var(--primary)] shadow-sm'
-              : 'text-[var(--text)]/50 hover:text-[var(--text)]/70'
+              : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
           }`}
         >
           <BarChart3 className="w-4 h-4" />
@@ -253,7 +253,7 @@ const Analytics = () => {
           className={`flex items-center gap-2 px-5 py-2.5 rounded-xl font-medium text-sm transition-all duration-200 ${
             activeTab === 'vehicles'
               ? 'bg-white text-[var(--primary)] shadow-sm'
-              : 'text-[var(--text)]/50 hover:text-[var(--text)]/70'
+              : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
           }`}
         >
           <Truck className="w-4 h-4" />
@@ -264,7 +264,7 @@ const Analytics = () => {
           className={`flex items-center gap-2 px-5 py-2.5 rounded-xl font-medium text-sm transition-all duration-200 ${
             activeTab === 'financial'
               ? 'bg-white text-[var(--primary)] shadow-sm'
-              : 'text-[var(--text)]/50 hover:text-[var(--text)]/70'
+              : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
           }`}
         >
           <DollarSign className="w-4 h-4" />
@@ -298,7 +298,7 @@ const Analytics = () => {
                     <Legend
                       verticalAlign="bottom"
                       height={36}
-                      formatter={(value) => <span className="text-xs text-[var(--text)]/70">{value}</span>}
+                      formatter={(value) => <span className="text-xs text-[var(--text-muted)]">{value}</span>}
                     />
                   </PieChart>
                 </ResponsiveContainer>
@@ -329,7 +329,7 @@ const Analytics = () => {
                     <Legend
                       verticalAlign="bottom"
                       height={36}
-                      formatter={(value) => <span className="text-xs text-[var(--text)]/70">{value}</span>}
+                      formatter={(value) => <span className="text-xs text-[var(--text-muted)]">{value}</span>}
                     />
                   </PieChart>
                 </ResponsiveContainer>
@@ -360,7 +360,7 @@ const Analytics = () => {
                     <Legend
                       verticalAlign="bottom"
                       height={36}
-                      formatter={(value) => <span className="text-xs text-[var(--text)]/70">{value}</span>}
+                      formatter={(value) => <span className="text-xs text-[var(--text-muted)]">{value}</span>}
                     />
                   </PieChart>
                 </ResponsiveContainer>
@@ -431,14 +431,14 @@ const Analytics = () => {
                     <div key={entry.name} className="flex items-center justify-between p-3 rounded-xl bg-[var(--background)]/50">
                       <div className="flex items-center gap-2">
                         <div className="w-3 h-3 rounded-full" style={{ backgroundColor: entry.color }} />
-                        <span className="text-sm font-medium text-[var(--text)]">{entry.name}</span>
+                        <span className="text-sm font-medium text-[var(--text-main)]">{entry.name}</span>
                       </div>
-                      <span className="text-sm font-bold text-[var(--accent)]">{formatCurrency(entry.value)}</span>
+                      <span className="text-sm font-bold text-[var(--text-main)]">{formatCurrency(entry.value)}</span>
                     </div>
                   ))}
                   <div className="flex items-center justify-between p-3 rounded-xl bg-[var(--primary)]/5">
-                    <span className="text-sm font-bold text-[var(--text)]">Total</span>
-                    <span className="text-sm font-bold text-[var(--primary)]">
+                    <span className="text-sm font-bold text-[var(--text-main)]">Total</span>
+                    <span className="text-sm font-bold text-[var(--accent)]">
                       {formatCurrency(expensePieData.reduce((s, e) => s + e.value, 0))}
                     </span>
                   </div>
@@ -497,8 +497,8 @@ const Analytics = () => {
                       #{idx + 1}
                     </div>
                     <div className="flex-1">
-                      <p className="text-sm font-medium text-[var(--text)]">{v.name}</p>
-                      <div className="w-full h-2 rounded-full bg-[var(--card)] mt-1.5 overflow-hidden">
+                      <p className="text-sm font-medium text-[var(--text-main)]">{v.name}</p>
+                      <div className="w-full h-2 rounded-full bg-[var(--card-border)] mt-1.5 overflow-hidden">
                         <div
                           className="h-full rounded-full bg-gradient-to-r from-red-400 to-red-600 transition-all duration-500"
                           style={{ width: `${Math.min(100, (v.cost / Math.max(...topCostlyData.map((x) => x.cost))) * 100)}%` }}
@@ -520,21 +520,21 @@ const Analytics = () => {
         <div className="space-y-6">
           {/* Overall Cost Summary */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="bg-white rounded-2xl p-5 border border-[var(--card)] shadow-sm">
-              <p className="text-xs font-semibold text-[var(--text)]/40 uppercase tracking-wider mb-1">Overall Operational Cost</p>
-              <p className="text-3xl font-bold text-[var(--accent)]">
+            <div className="bg-white rounded-2xl p-5 border border-[var(--card-border)] shadow-sm">
+              <p className="text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider mb-1">Overall Operational Cost</p>
+              <p className="text-3xl font-bold text-[var(--text-main)]">
                 {formatCurrency(analytics?.overallOperationalCost || 0)}
               </p>
             </div>
-            <div className="bg-white rounded-2xl p-5 border border-[var(--card)] shadow-sm">
-              <p className="text-xs font-semibold text-[var(--text)]/40 uppercase tracking-wider mb-1">Total Fleet Value</p>
-              <p className="text-3xl font-bold text-[var(--accent)]">
+            <div className="bg-white rounded-2xl p-5 border border-[var(--card-border)] shadow-sm">
+              <p className="text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider mb-1">Total Fleet Value</p>
+              <p className="text-3xl font-bold text-[var(--text-main)]">
                 {formatCurrency((analytics?.vehicleDetails || []).reduce((s, v) => s + (v.acqCost || 0), 0))}
               </p>
             </div>
-            <div className="bg-white rounded-2xl p-5 border border-[var(--card)] shadow-sm">
-              <p className="text-xs font-semibold text-[var(--text)]/40 uppercase tracking-wider mb-1">Avg ROI</p>
-              <p className="text-3xl font-bold text-[var(--accent)]">
+            <div className="bg-white rounded-2xl p-5 border border-[var(--card-border)] shadow-sm">
+              <p className="text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider mb-1">Avg ROI</p>
+              <p className="text-3xl font-bold text-[var(--text-main)]">
                 {analytics?.vehicleDetails?.length > 0
                   ? `${(analytics.vehicleDetails.reduce((s, v) => s + (v.roi || 0), 0) / analytics.vehicleDetails.length).toFixed(1)}%`
                   : '0%'}
@@ -572,23 +572,23 @@ const Analytics = () => {
               <div className="overflow-x-auto">
                 <table className="w-full">
                   <thead>
-                    <tr className="border-b border-[var(--card)] bg-[var(--background)]/50">
-                      <th className="px-4 py-3 text-left text-xs font-semibold text-[var(--text)]/50 uppercase tracking-wider">Vehicle</th>
-                      <th className="px-4 py-3 text-right text-xs font-semibold text-[var(--text)]/50 uppercase tracking-wider">Acq. Cost</th>
-                      <th className="px-4 py-3 text-right text-xs font-semibold text-[var(--text)]/50 uppercase tracking-wider">Op. Cost</th>
-                      <th className="px-4 py-3 text-right text-xs font-semibold text-[var(--text)]/50 uppercase tracking-wider">Fuel Eff.</th>
-                      <th className="px-4 py-3 text-right text-xs font-semibold text-[var(--text)]/50 uppercase tracking-wider">ROI</th>
+                    <tr className="border-b border-[var(--card-border)] bg-[var(--background)]/50">
+                      <th className="px-4 py-3 text-left text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">Vehicle</th>
+                      <th className="px-4 py-3 text-right text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">Acq. Cost</th>
+                      <th className="px-4 py-3 text-right text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">Op. Cost</th>
+                      <th className="px-4 py-3 text-right text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">Fuel Eff.</th>
+                      <th className="px-4 py-3 text-right text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">ROI</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[var(--card)]">
+                  <tbody className="divide-y divide-[var(--card-border)]">
                     {analytics.vehicleDetails.map((v) => (
                       <tr key={v.vehicleId} className="hover:bg-[var(--background)]/50 transition-colors">
                         <td className="px-4 py-3">
-                          <span className="text-sm font-medium text-[var(--text)]">{v.name || v.regNo}</span>
+                          <span className="text-sm font-medium text-[var(--text-main)]">{v.name || v.regNo}</span>
                         </td>
-                        <td className="px-4 py-3 text-right text-sm text-[var(--text)]/70">{formatCurrency(v.acqCost)}</td>
-                        <td className="px-4 py-3 text-right text-sm font-semibold text-[var(--text)]">{formatCurrency(v.operationalCost)}</td>
-                        <td className="px-4 py-3 text-right text-sm text-[var(--text)]/70">{v.fuelEfficiency} km/L</td>
+                        <td className="px-4 py-3 text-right text-sm text-[var(--text-muted)]">{formatCurrency(v.acqCost)}</td>
+                        <td className="px-4 py-3 text-right text-sm font-semibold text-[var(--text-main)]">{formatCurrency(v.operationalCost)}</td>
+                        <td className="px-4 py-3 text-right text-sm text-[var(--text-muted)]">{v.fuelEfficiency} km/L</td>
                         <td className="px-4 py-3 text-right">
                           <span className={`text-sm font-semibold ${v.roi >= 0 ? 'text-green-600' : 'text-red-500'}`}>
                             {v.roi}%
@@ -610,20 +610,20 @@ const Analytics = () => {
 };
 
 const KpiCard = ({ icon: Icon, label, value, color }) => (
-  <div className="bg-white rounded-2xl p-4 border border-[var(--card)] shadow-sm hover:shadow-md transition-all duration-200">
+  <div className="bg-white rounded-2xl p-4 border border-[var(--card-border)] shadow-sm hover:shadow-md transition-all duration-200">
     <div className="flex items-center justify-between mb-1">
-      <p className="text-xs font-medium text-[var(--text)]/50 uppercase tracking-wider">{label}</p>
+      <p className="text-xs font-medium text-[var(--text-muted)] uppercase tracking-wider">{label}</p>
       {Icon && <Icon className="w-4 h-4" style={{ color }} />}
     </div>
-    <p className="text-2xl font-bold text-[var(--accent)]">{value}</p>
+    <p className="text-2xl font-bold text-[var(--text-main)]">{value}</p>
   </div>
 );
 
 const ChartCard = ({ title, icon: Icon, children }) => (
-  <div className="bg-white rounded-2xl p-5 border border-[var(--card)] shadow-sm">
+  <div className="bg-white rounded-2xl p-5 border border-[var(--card-border)] shadow-sm">
     <div className="flex items-center gap-2 mb-4">
       {Icon && <Icon className="w-5 h-5 text-[var(--primary)]" />}
-      <h3 className="text-base font-semibold text-[var(--text)]">{title}</h3>
+      <h3 className="text-base font-semibold text-[var(--text-main)]">{title}</h3>
     </div>
     {children}
   </div>
@@ -632,8 +632,8 @@ const ChartCard = ({ title, icon: Icon, children }) => (
 const EmptyChart = ({ message = 'No data available' }) => (
   <div className="flex items-center justify-center py-12">
     <div className="text-center">
-      <BarChart3 className="w-8 h-8 text-[var(--text)]/20 mx-auto mb-2" />
-      <p className="text-sm text-[var(--text)]/40">{message}</p>
+      <BarChart3 className="w-8 h-8 text-[var(--text-muted)]/30 mx-auto mb-2" />
+      <p className="text-sm text-[var(--text-muted)]">{message}</p>
     </div>
   </div>
 );

@@ -2,6 +2,9 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth, ROLES, ROLE_LABELS, ROLE_DESCRIPTIONS, ROLE_ICONS } from '../../context/AuthContext';
 import { toast } from 'sonner';
+
+// Self-service signup must never grant the Fleet Manager (admin) role.
+const SIGNUP_ROLES = [ROLES.DISPATCHER, ROLES.SAFETY_OFFICER, ROLES.FINANCIAL_ANALYST];
 import {
   User,
   Mail,
@@ -25,14 +28,14 @@ const SignUp = () => {
     email: '',
     password: '',
     confirmPassword: '',
-    role: ROLES.FLEET_MANAGER,
+    role: SIGNUP_ROLES[0],
     agreeTerms: false,
   });
   const [errors, setErrors] = useState({});
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [selectedRole, setSelectedRole] = useState(ROLES.FLEET_MANAGER);
+  const [selectedRole, setSelectedRole] = useState(SIGNUP_ROLES[0]);
 
   const validateForm = () => {
     const newErrors = {};
@@ -116,7 +119,7 @@ const SignUp = () => {
         <div className="mb-8">
           <h2 className="text-sm font-semibold text-[var(--text)]/60 uppercase tracking-wider mb-4">Select Your Role</h2>
           <div className="grid grid-cols-2 gap-3">
-            {Object.entries(ROLES).map(([key, value]) => {
+            {SIGNUP_ROLES.map((value) => {
               const IconComponent = ROLE_ICONS[value];
               return (
                 <button

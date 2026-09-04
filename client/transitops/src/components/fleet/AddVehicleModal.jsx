@@ -68,53 +68,55 @@ const AddVehicleModal = ({ vehicle, onClose, onSave }) => {
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={onClose} />
 
-      <div className="relative w-full max-w-lg bg-white rounded-3xl shadow-2xl animate-fade-in max-h-[90vh] overflow-y-auto">
+      <div className="relative w-full max-w-xl bg-white rounded-3xl shadow-2xl animate-fade-in max-h-[90vh] overflow-y-auto">
         {/* Header */}
-        <div className="flex items-center justify-between p-6 border-b border-[var(--card)]">
+        <div className="flex items-center justify-between p-6 border-b border-[var(--card-border)]">
           <div>
-            <h2 className="text-xl font-bold text-[var(--accent)]">
+            <h2 className="text-xl font-bold text-[var(--text-main)]">
               {isEditing ? 'Edit Vehicle' : 'Add New Vehicle'}
             </h2>
-            <p className="text-sm text-[var(--text)]/50 mt-0.5">
+            <p className="text-sm text-[var(--text-muted)] mt-0.5">
               {isEditing ? 'Update vehicle information' : 'Enter the details of the new vehicle'}
             </p>
           </div>
-          <button onClick={onClose} className="p-2 rounded-xl hover:bg-[var(--card)] transition-colors">
-            <X className="w-5 h-5 text-[var(--text)]/50" />
+          <button onClick={onClose} className="p-2 rounded-xl hover:bg-[var(--background)] transition-colors text-[var(--text-muted)]">
+            <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Form */}
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+        <form onSubmit={handleSubmit} className="p-6 space-y-5">
           <div className="grid grid-cols-2 gap-4">
             {/* Registration */}
             <div className="col-span-2 sm:col-span-1">
-              <label className="block text-sm font-semibold text-[var(--text)] mb-1.5">Registration No *</label>
-              <input
-                type="text"
-                name="regNo"
-                value={formData.regNo}
-                onChange={handleChange}
-                placeholder="e.g., GJ01AB1234"
-                className={`w-full px-4 py-3 rounded-2xl border-2 outline-none transition-all duration-200 uppercase ${
-                  errors.regNo ? 'border-red-400 bg-red-50/50' : 'border-[var(--card)] bg-[var(--background)]/50 focus:border-[var(--primary)] focus:ring-4 focus:ring-[var(--primary)]/10'
-                }`}
-                disabled={isEditing}
-              />
+              <label className="block text-sm font-semibold text-[var(--text-main)] mb-1.5">Registration No *</label>
+              <div className="relative">
+                <input
+                  type="text"
+                  name="regNo"
+                  value={formData.regNo}
+                  onChange={handleChange}
+                  placeholder="e.g., GJ01AB1234"
+                  className={`w-full pl-4 pr-4 py-3 rounded-xl border-2 outline-none transition-all duration-200 uppercase ${
+                    errors.regNo ? 'border-red-400 bg-red-50/50' : 'border-[var(--card-border)] bg-[var(--background)]/50 input-focus'
+                  }`}
+                  disabled={isEditing}
+                />
+              </div>
               {errors.regNo && <p className="mt-1 text-xs text-red-500">{errors.regNo}</p>}
             </div>
 
             {/* Name */}
             <div className="col-span-2 sm:col-span-1">
-              <label className="block text-sm font-semibold text-[var(--text)] mb-1.5">Vehicle Name *</label>
+              <label className="block text-sm font-semibold text-[var(--text-main)] mb-1.5">Vehicle Name *</label>
               <input
                 type="text"
                 name="name"
                 value={formData.name}
                 onChange={handleChange}
                 placeholder="e.g., VAN-05"
-                className={`w-full px-4 py-3 rounded-2xl border-2 outline-none transition-all duration-200 ${
-                  errors.name ? 'border-red-400 bg-red-50/50' : 'border-[var(--card)] bg-[var(--background)]/50 focus:border-[var(--primary)] focus:ring-4 focus:ring-[var(--primary)]/10'
+                className={`w-full px-4 py-3 rounded-xl border-2 outline-none transition-all duration-200 ${
+                  errors.name ? 'border-red-400 bg-red-50/50' : 'border-[var(--card-border)] bg-[var(--background)]/50 input-focus'
                 }`}
               />
               {errors.name && <p className="mt-1 text-xs text-red-500">{errors.name}</p>}
@@ -122,13 +124,13 @@ const AddVehicleModal = ({ vehicle, onClose, onSave }) => {
 
             {/* Type */}
             <div>
-              <label className="block text-sm font-semibold text-[var(--text)] mb-1.5">Type *</label>
+              <label className="block text-sm font-semibold text-[var(--text-main)] mb-1.5">Type *</label>
               <select
                 name="type"
                 value={formData.type}
                 onChange={handleChange}
-                className={`w-full px-4 py-3 rounded-2xl border-2 outline-none transition-all duration-200 appearance-none cursor-pointer ${
-                  errors.type ? 'border-red-400 bg-red-50/50' : 'border-[var(--card)] bg-[var(--background)]/50 focus:border-[var(--primary)] focus:ring-4 focus:ring-[var(--primary)]/10'
+                className={`w-full px-4 py-3 rounded-xl border-2 outline-none transition-all duration-200 appearance-none cursor-pointer ${
+                  errors.type ? 'border-red-400 bg-red-50/50' : 'border-[var(--card-border)] bg-[var(--background)]/50 input-focus'
                 }`}
               >
                 <option value="">Select type</option>
@@ -142,12 +144,12 @@ const AddVehicleModal = ({ vehicle, onClose, onSave }) => {
 
             {/* Status */}
             <div>
-              <label className="block text-sm font-semibold text-[var(--text)] mb-1.5">Status</label>
+              <label className="block text-sm font-semibold text-[var(--text-main)] mb-1.5">Status</label>
               <select
                 name="status"
                 value={formData.status}
                 onChange={handleChange}
-                className="w-full px-4 py-3 rounded-2xl border-2 border-[var(--card)] bg-[var(--background)]/50 outline-none focus:border-[var(--primary)] transition-all duration-200 appearance-none cursor-pointer"
+                className="w-full px-4 py-3 rounded-xl border-2 border-[var(--card-border)] bg-[var(--background)]/50 outline-none focus:border-[var(--primary)] transition-all duration-200 appearance-none cursor-pointer"
               >
                 <option value="AVAILABLE">Available</option>
                 <option value="ON_TRIP">On Trip</option>
@@ -158,9 +160,9 @@ const AddVehicleModal = ({ vehicle, onClose, onSave }) => {
 
             {/* Capacity */}
             <div>
-              <label className="block text-sm font-semibold text-[var(--text)] mb-1.5">Capacity (kg) *</label>
+              <label className="block text-sm font-semibold text-[var(--text-main)] mb-1.5">Capacity (kg) *</label>
               <div className="relative">
-                <Weight className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text)]/40" />
+                <Weight className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text-muted)]" />
                 <input
                   type="number"
                   name="capacity"
@@ -168,8 +170,8 @@ const AddVehicleModal = ({ vehicle, onClose, onSave }) => {
                   onChange={handleChange}
                   min="1"
                   placeholder="e.g., 500"
-                  className={`w-full pl-10 pr-4 py-3 rounded-2xl border-2 outline-none transition-all duration-200 ${
-                    errors.capacity ? 'border-red-400 bg-red-50/50' : 'border-[var(--card)] bg-[var(--background)]/50 focus:border-[var(--primary)] focus:ring-4 focus:ring-[var(--primary)]/10'
+                  className={`w-full pl-10 pr-4 py-3 rounded-xl border-2 outline-none transition-all duration-200 ${
+                    errors.capacity ? 'border-red-400 bg-red-50/50' : 'border-[var(--card-border)] bg-[var(--background)]/50 input-focus'
                   }`}
                 />
               </div>
@@ -178,9 +180,9 @@ const AddVehicleModal = ({ vehicle, onClose, onSave }) => {
 
             {/* Odometer */}
             <div>
-              <label className="block text-sm font-semibold text-[var(--text)] mb-1.5">Odometer (km)</label>
+              <label className="block text-sm font-semibold text-[var(--text-main)] mb-1.5">Odometer (km)</label>
               <div className="relative">
-                <Gauge className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text)]/40" />
+                <Gauge className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text-muted)]" />
                 <input
                   type="number"
                   name="odometer"
@@ -188,16 +190,16 @@ const AddVehicleModal = ({ vehicle, onClose, onSave }) => {
                   onChange={handleChange}
                   min="0"
                   placeholder="e.g., 0"
-                  className="w-full pl-10 pr-4 py-3 rounded-2xl border-2 border-[var(--card)] bg-[var(--background)]/50 outline-none focus:border-[var(--primary)] focus:ring-4 focus:ring-[var(--primary)]/10 transition-all duration-200"
+                  className="w-full pl-10 pr-4 py-3 rounded-xl border-2 border-[var(--card-border)] bg-[var(--background)]/50 outline-none focus:border-[var(--primary)] focus:ring-4 focus:ring-[var(--primary)]/10 transition-all duration-200"
                 />
               </div>
             </div>
 
             {/* Acquisition Cost */}
             <div className="col-span-2">
-              <label className="block text-sm font-semibold text-[var(--text)] mb-1.5">Acquisition Cost (₹) *</label>
+              <label className="block text-sm font-semibold text-[var(--text-main)] mb-1.5">Acquisition Cost (₹) *</label>
               <div className="relative">
-                <IndianRupee className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text)]/40" />
+                <IndianRupee className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text-muted)]" />
                 <input
                   type="number"
                   name="acqCost"
@@ -205,8 +207,8 @@ const AddVehicleModal = ({ vehicle, onClose, onSave }) => {
                   onChange={handleChange}
                   min="1"
                   placeholder="e.g., 500000"
-                  className={`w-full pl-10 pr-4 py-3 rounded-2xl border-2 outline-none transition-all duration-200 ${
-                    errors.acqCost ? 'border-red-400 bg-red-50/50' : 'border-[var(--card)] bg-[var(--background)]/50 focus:border-[var(--primary)] focus:ring-4 focus:ring-[var(--primary)]/10'
+                  className={`w-full pl-10 pr-4 py-3 rounded-xl border-2 outline-none transition-all duration-200 ${
+                    errors.acqCost ? 'border-red-400 bg-red-50/50' : 'border-[var(--card-border)] bg-[var(--background)]/50 input-focus'
                   }`}
                 />
               </div>
@@ -219,14 +221,14 @@ const AddVehicleModal = ({ vehicle, onClose, onSave }) => {
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 py-3 px-6 rounded-2xl border-2 border-[var(--card)] font-semibold text-[var(--text)]/60 hover:bg-[var(--background)] transition-all duration-200"
+              className="flex-1 py-3 px-6 rounded-xl border-2 border-[var(--card-border)] font-semibold text-[var(--text-muted)] hover:bg-[var(--background)] transition-all duration-200"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSaving}
-              className="flex-1 py-3 px-6 rounded-2xl bg-gradient-to-r from-[var(--primary)] to-[var(--primary)]/90 text-white font-semibold shadow-lg shadow-[var(--primary)]/20 hover:shadow-xl transition-all duration-200 disabled:opacity-50 flex items-center justify-center gap-2"
+              className="flex-1 py-3 px-6 rounded-xl bg-gradient-to-r from-[var(--primary)] to-[var(--primary)]/90 text-white font-semibold shadow-lg shadow-[var(--primary)]/20 hover:shadow-xl transition-all duration-200 disabled:opacity-50 flex items-center justify-center gap-2"
             >
               <Save className="w-4 h-4" />
               {isSaving ? 'Saving...' : isEditing ? 'Update Vehicle' : 'Add Vehicle'}

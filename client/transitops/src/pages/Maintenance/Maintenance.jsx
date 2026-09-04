@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { maintenanceAPI } from '../../services/api';
+import { useAuth } from '../../context/AuthContext';
 import { toast } from 'sonner';
 import {
   Wrench,
@@ -16,6 +17,7 @@ import {
 import MaintenanceTable from './components/MaintenanceTable';
 import AddMaintenanceModal from './components/AddMaintenanceModal';
 import LoadingSpinner from '../../components/ui/LoadingSpinner';
+import StatCard from '../../components/dashboard/StatCard';
 
 const Maintenance = () => {
   const [logs, setLogs] = useState([]);
@@ -23,6 +25,9 @@ const Maintenance = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [showAddModal, setShowAddModal] = useState(false);
   const [filters, setFilters] = useState({ status: '', search: '' });
+  const { isFleetManager } = useAuth();
+
+  const canManage = isFleetManager;
 
   const fetchLogs = useCallback(async () => {
     setIsLoading(true);
@@ -92,8 +97,8 @@ const Maintenance = () => {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-[var(--accent)] tracking-tight">Maintenance</h1>
-          <p className="mt-1 text-[var(--text)]/50">
+          <h1 className="text-3xl font-bold text-[var(--text-main)] tracking-tight">Maintenance</h1>
+          <p className="mt-1 text-[var(--text-muted)]">
             Track vehicle service and repair records
           </p>
         </div>
@@ -101,18 +106,20 @@ const Maintenance = () => {
           <button
             onClick={fetchLogs}
             disabled={isLoading}
-            className="p-2.5 rounded-xl border-2 border-[var(--card)] bg-white hover:bg-[var(--background)] transition-all duration-200"
+            className="p-2.5 rounded-xl border border-[var(--card-border)] bg-white hover:bg-[var(--background)] transition-all duration-200 text-[var(--text-muted)] hover:text-[var(--text-main)] shadow-sm"
             title="Refresh"
           >
-            <RefreshCw className={`w-5 h-5 text-[var(--text)]/60 ${isLoading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-5 h-5 ${isLoading ? 'animate-spin' : ''}`} />
           </button>
-          <button
-            onClick={() => setShowAddModal(true)}
-            className="flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-gradient-to-r from-yellow-500 to-orange-500 text-white font-semibold shadow-lg shadow-yellow-500/20 hover:shadow-xl transition-all duration-200 active:scale-[0.98]"
-          >
-            <Plus className="w-5 h-5" />
-            New Service
-          </button>
+          {canManage && (
+            <button
+              onClick={() => setShowAddModal(true)}
+              className="flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-gradient-to-r from-yellow-500 to-orange-500 text-white font-semibold shadow-lg shadow-yellow-500/20 hover:shadow-xl transition-all duration-200 active:scale-[0.98]"
+            >
+              <Plus className="w-5 h-5" />
+              New Service
+            </button>
+          )}
         </div>
       </div>
 
@@ -127,21 +134,21 @@ const Maintenance = () => {
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-4">
         <div className="relative flex-1 max-w-xs">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-[var(--text)]/40" />
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-[var(--text-muted)]/40" />
           <input
             type="text"
             placeholder="Search vehicle, service type..."
             value={filters.search}
             onChange={(e) => setFilters((f) => ({ ...f, search: e.target.value }))}
-            className="w-full pl-11 pr-4 py-2.5 rounded-2xl border-2 border-[var(--card)] bg-white outline-none focus:border-[var(--primary)] focus:ring-4 focus:ring-[var(--primary)]/10 transition-all duration-200"
+            className="w-full pl-11 pr-4 py-2.5 rounded-xl border border-[var(--card-border)] bg-white outline-none focus:border-[var(--accent)] focus:ring-4 focus:ring-[var(--accent-soft)] transition-all duration-200"
           />
         </div>
         <div className="relative">
-          <Filter className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text)]/40" />
+          <Filter className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text-muted)]/40" />
           <select
             value={filters.status}
             onChange={(e) => setFilters((f) => ({ ...f, status: e.target.value }))}
-            className="pl-10 pr-8 py-2.5 rounded-2xl border-2 border-[var(--card)] bg-white outline-none focus:border-[var(--primary)] transition-all duration-200 appearance-none cursor-pointer"
+            className="pl-10 pr-8 py-2.5 rounded-xl border border-[var(--card-border)] bg-white outline-none focus:border-[var(--accent)] transition-all duration-200 appearance-none cursor-pointer"
           >
             <option value="">All Status</option>
             <option value="OPEN">Open</option>
@@ -159,6 +166,7 @@ const Maintenance = () => {
         <MaintenanceTable
           logs={filteredLogs}
           onClose={handleClose}
+          canManage={canManage}
         />
       )}
 
@@ -172,15 +180,5 @@ const Maintenance = () => {
     </div>
   );
 };
-
-const StatCard = ({ label, value, color, icon: Icon }) => (
-  <div className="bg-white rounded-2xl p-4 border border-[var(--card)] shadow-sm hover:shadow-md transition-all duration-200">
-    <div className="flex items-center justify-between mb-1">
-      <p className="text-xs font-medium text-[var(--text)]/50 uppercase tracking-wider">{label}</p>
-      {Icon && <Icon className="w-4 h-4" style={{ color }} />}
-    </div>
-    <p className="text-2xl font-bold text-[var(--accent)]">{value}</p>
-  </div>
-);
 
 export default Maintenance;

@@ -18,6 +18,7 @@ import TripTable from './components/TripTable';
 import AddTripModal from './components/AddTripModal';
 import TripDetailsModal from './components/TripDetailsModal';
 import LoadingSpinner from '../../components/ui/LoadingSpinner';
+import StatCard from '../../components/dashboard/StatCard';
 
 const TRIP_TABS = [
   { id: 'all', label: 'All Trips', icon: Route },
@@ -59,11 +60,9 @@ const Trips = () => {
     if (canView) fetchTrips();
   }, [fetchTrips, canView]);
 
-  // Apply tab & search filter locally
   useEffect(() => {
     let result = trips;
 
-    // Tab filter
     if (activeTab === 'active') {
       result = result.filter((t) => t.status === 'DISPATCHED');
     } else if (activeTab === 'completed') {
@@ -72,7 +71,6 @@ const Trips = () => {
       result = result.filter((t) => t.status === 'DRAFT');
     }
 
-    // Search filter
     if (filters.search) {
       const q = filters.search.toLowerCase();
       result = result.filter(
@@ -146,7 +144,6 @@ const Trips = () => {
     }
   };
 
-  // Stats
   const stats = {
     total: trips.length,
     dispatched: trips.filter((t) => t.status === 'DISPATCHED').length,
@@ -162,8 +159,8 @@ const Trips = () => {
           <div className="w-16 h-16 rounded-2xl bg-red-100 flex items-center justify-center mx-auto mb-4">
             <AlertTriangle className="w-8 h-8 text-red-500" />
           </div>
-          <h2 className="text-2xl font-bold text-[var(--text)] mb-2">Access Restricted</h2>
-          <p className="text-[var(--text)]/50">
+          <h2 className="text-2xl font-bold text-[var(--text-main)] mb-2">Access Restricted</h2>
+          <p className="text-[var(--text-muted)]">
             You don't have permission to view trips. Contact your fleet manager.
           </p>
         </div>
@@ -176,8 +173,8 @@ const Trips = () => {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-[var(--accent)] tracking-tight">Trips Management</h1>
-          <p className="mt-1 text-[var(--text)]/50">
+          <h1 className="text-3xl font-bold text-[var(--text-main)] tracking-tight">Trips Management</h1>
+          <p className="mt-1 text-[var(--text-muted)]">
             Create, dispatch, and manage all fleet trips
           </p>
         </div>
@@ -185,15 +182,15 @@ const Trips = () => {
           <button
             onClick={fetchTrips}
             disabled={isLoading}
-            className="p-2.5 rounded-xl border-2 border-[var(--card)] bg-white hover:bg-[var(--background)] transition-all duration-200"
+            className="p-2.5 rounded-xl border border-[var(--card-border)] bg-white hover:bg-[var(--background)] transition-all duration-200 text-[var(--text-muted)] hover:text-[var(--text-main)] shadow-sm"
             title="Refresh"
           >
-            <RefreshCw className={`w-5 h-5 text-[var(--text)]/60 ${isLoading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-5 h-5 ${isLoading ? 'animate-spin' : ''}`} />
           </button>
           {canManage && (
             <button
               onClick={() => setShowAddModal(true)}
-              className="flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-gradient-to-r from-[var(--primary)] to-[var(--primary)]/90 text-white font-semibold shadow-lg shadow-[var(--primary)]/20 hover:shadow-xl transition-all duration-200 active:scale-[0.98]"
+              className="flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 text-white font-semibold shadow-lg shadow-amber-500/20 hover:shadow-xl transition-all duration-200 active:scale-[0.98]"
             >
               <Plus className="w-5 h-5" />
               New Trip
@@ -204,15 +201,15 @@ const Trips = () => {
 
       {/* Stats Cards */}
       <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-        <StatCard label="Total Trips" value={stats.total} color="#729969" icon={Route} />
-        <StatCard label="Active (Dispatched)" value={stats.dispatched} color="#3B82F6" icon={Send} />
-        <StatCard label="Completed" value={stats.completed} color="#10B981" icon={CheckCircle} />
-        <StatCard label="Drafts" value={stats.draft} color="#6B7280" icon={Clock} />
-        <StatCard label="Cancelled" value={stats.cancelled} color="#EF4444" icon={AlertTriangle} />
+        <StatCard icon={Route} label="Total Trips" value={stats.total} color="#64748b" />
+        <StatCard icon={Send} label="Active" value={stats.dispatched} color="#3b82f6" />
+        <StatCard icon={CheckCircle} label="Completed" value={stats.completed} color="#10b981" />
+        <StatCard icon={Clock} label="Drafts" value={stats.draft} color="#6b7280" />
+        <StatCard icon={AlertTriangle} label="Cancelled" value={stats.cancelled} color="#ef4444" />
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-1 p-1 rounded-2xl bg-[var(--card)]/50 border border-[var(--card)] w-fit">
+      <div className="flex gap-1 p-1 rounded-2xl bg-[var(--card-border)]/50 border border-[var(--card-border)] w-fit">
         {TRIP_TABS.map((tab) => {
           const Icon = tab.icon;
           return (
@@ -222,7 +219,7 @@ const Trips = () => {
               className={`flex items-center gap-2 px-5 py-2.5 rounded-xl font-medium text-sm transition-all duration-200 ${
                 activeTab === tab.id
                   ? 'bg-white text-[var(--primary)] shadow-sm'
-                  : 'text-[var(--text)]/50 hover:text-[var(--text)]/70'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
               }`}
             >
               <Icon className="w-4 h-4" />
@@ -235,21 +232,21 @@ const Trips = () => {
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-4">
         <div className="relative flex-1 max-w-xs">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-[var(--text)]/40" />
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text-muted)]" />
           <input
             type="text"
             placeholder="Search trip no, route, vehicle, driver..."
             value={filters.search}
             onChange={(e) => setFilters((f) => ({ ...f, search: e.target.value }))}
-            className="w-full pl-11 pr-4 py-2.5 rounded-2xl border-2 border-[var(--card)] bg-white outline-none focus:border-[var(--primary)] focus:ring-4 focus:ring-[var(--primary)]/10 transition-all duration-200"
+            className="w-full pl-11 pr-4 py-2.5 rounded-xl border border-[var(--card-border)] bg-white outline-none focus:border-[var(--accent)] focus:ring-4 focus:ring-[var(--accent-soft)] transition-all duration-200"
           />
         </div>
         <div className="relative">
-          <Filter className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text)]/40" />
+          <Filter className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text-muted)]" />
           <select
             value={filters.status}
             onChange={(e) => setFilters((f) => ({ ...f, status: e.target.value }))}
-            className="pl-10 pr-8 py-2.5 rounded-2xl border-2 border-[var(--card)] bg-white outline-none focus:border-[var(--primary)] transition-all duration-200 appearance-none cursor-pointer"
+            className="pl-10 pr-8 py-2.5 rounded-xl border border-[var(--card-border)] bg-white outline-none focus:border-[var(--accent)] transition-all duration-200 appearance-none cursor-pointer"
           >
             <option value="">All Status</option>
             <option value="DRAFT">Draft</option>
@@ -266,19 +263,12 @@ const Trips = () => {
           <LoadingSpinner size="lg" />
         </div>
       ) : (
-        <TripTable
-          trips={filteredTrips}
-          onViewDetails={setSelectedTrip}
-          canManage={canManage}
-        />
+        <TripTable trips={filteredTrips} onViewDetails={setSelectedTrip} canManage={canManage} />
       )}
 
       {/* Create Trip Modal */}
       {showAddModal && (
-        <AddTripModal
-          onClose={() => setShowAddModal(false)}
-          onSave={handleCreate}
-        />
+        <AddTripModal onClose={() => setShowAddModal(false)} onSave={handleCreate} />
       )}
 
       {/* Trip Details Modal */}
@@ -295,15 +285,5 @@ const Trips = () => {
     </div>
   );
 };
-
-const StatCard = ({ label, value, color, icon: Icon }) => (
-  <div className="bg-white rounded-2xl p-4 border border-[var(--card)] shadow-sm hover:shadow-md transition-all duration-200">
-    <div className="flex items-center justify-between mb-1">
-      <p className="text-xs font-medium text-[var(--text)]/50 uppercase tracking-wider">{label}</p>
-      {Icon && <Icon className="w-4 h-4" style={{ color }} />}
-    </div>
-    <p className="text-2xl font-bold text-[var(--accent)]">{value}</p>
-  </div>
-);
 
 export default Trips;

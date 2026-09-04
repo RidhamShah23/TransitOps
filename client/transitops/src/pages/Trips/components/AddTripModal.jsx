@@ -11,6 +11,11 @@ const initialFormState = {
   plannedDistance: '',
 };
 
+const inputBase =
+  "w-full rounded-xl border-2 outline-none transition-all duration-200 bg-white focus:ring-4 focus:ring-[var(--accent-soft)]";
+const inputNormal = "border-[var(--card-border)] focus:border-[var(--accent)]";
+const inputError = "border-red-400 bg-red-50/50";
+
 const AddTripModal = ({ onClose, onSave }) => {
   const [formData, setFormData] = useState(initialFormState);
   const [errors, setErrors] = useState({});
@@ -19,7 +24,6 @@ const AddTripModal = ({ onClose, onSave }) => {
   const [vehicles, setVehicles] = useState([]);
   const [drivers, setDrivers] = useState([]);
 
-  // Fetch available vehicles & drivers
   useEffect(() => {
     const fetchData = async () => {
       setIsLoading(true);
@@ -81,93 +85,84 @@ const AddTripModal = ({ onClose, onSave }) => {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      {/* Backdrop */}
       <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={onClose} />
 
-      {/* Modal */}
       <div className="relative w-full max-w-xl bg-white rounded-3xl shadow-2xl animate-fade-in max-h-[90vh] overflow-y-auto">
         {/* Header */}
-        <div className="flex items-center justify-between p-6 border-b border-[var(--card)]">
-          <div>
-            <h2 className="text-xl font-bold text-[var(--accent)]">
-              Create New Trip
-            </h2>
-            <p className="text-sm text-[var(--text)]/50 mt-0.5">
-              Assign a vehicle and driver for this route
-            </p>
+        <div className="flex items-center justify-between p-6 border-b border-[var(--card-border)]">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-amber-50 flex items-center justify-center">
+              <MapPin className="w-5 h-5 text-amber-500" />
+            </div>
+            <div>
+              <h2 className="text-xl font-bold text-[var(--text-main)]">Create New Trip</h2>
+              <p className="text-sm text-[var(--text-muted)] mt-0.5">
+                Assign a vehicle and driver for this route
+              </p>
+            </div>
           </div>
-          <button
-            onClick={onClose}
-            className="p-2 rounded-xl hover:bg-[var(--card)] transition-colors"
-          >
-            <X className="w-5 h-5 text-[var(--text)]/50" />
+          <button onClick={onClose} className="p-2 rounded-xl hover:bg-[var(--background)] transition-colors text-[var(--text-muted)]">
+            <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Form */}
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+        <form onSubmit={handleSubmit} className="p-6 space-y-5">
           {isLoading ? (
             <div className="flex items-center justify-center py-12">
-              <Loader2 className="w-8 h-8 text-[var(--primary)] animate-spin" />
-              <span className="ml-3 text-[var(--text)]/50">Loading available resources...</span>
+              <Loader2 className="w-8 h-8 text-[var(--accent)] animate-spin" />
+              <span className="ml-3 text-[var(--text-muted)]">Loading available resources...</span>
             </div>
           ) : (
             <>
               {/* Route Section */}
-              <div className="bg-[var(--background)]/30 rounded-2xl p-4 border border-[var(--card)]">
-                <h3 className="text-sm font-semibold text-[var(--text)]/60 mb-3 flex items-center gap-2">
-                  <MapPin className="w-4 h-4" />
-                  Route Details
+              <div className="bg-[var(--background)]/30 rounded-2xl p-4 border border-[var(--card-border)]">
+                <h3 className="text-sm font-semibold text-[var(--text-muted)] mb-3 flex items-center gap-2">
+                  <MapPin className="w-4 h-4" /> Route Details
                 </h3>
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="col-span-2 sm:col-span-1">
-                    <label className="block text-sm font-semibold text-[var(--text)] mb-1.5">Source</label>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-sm font-semibold text-[var(--text-main)] mb-1.5">Source</label>
                     <input
                       type="text"
                       name="source"
                       value={formData.source}
                       onChange={handleChange}
                       placeholder="e.g., Ahmedabad"
-                      className={`w-full px-4 py-3 rounded-2xl border-2 outline-none transition-all duration-200 ${
-                        errors.source ? 'border-red-400 bg-red-50/50' : 'border-[var(--card)] bg-white focus:border-[var(--primary)] focus:ring-4 focus:ring-[var(--primary)]/10'
-                      }`}
+                      className={`${inputBase} ${errors.source ? inputError : inputNormal}`}
                     />
-                    {errors.source && <p className="mt-1 text-xs text-red-500">{errors.source}</p>}
+                    {errors.source && <p className="text-xs text-red-500">{errors.source}</p>}
                   </div>
-                  <div className="col-span-2 sm:col-span-1">
-                    <label className="block text-sm font-semibold text-[var(--text)] mb-1.5">Destination</label>
+                  <div>
+                    <label className="block text-sm font-semibold text-[var(--text-main)] mb-1.5">Destination</label>
                     <input
                       type="text"
                       name="destination"
                       value={formData.destination}
                       onChange={handleChange}
                       placeholder="e.g., Surat"
-                      className={`w-full px-4 py-3 rounded-2xl border-2 outline-none transition-all duration-200 ${
-                        errors.destination ? 'border-red-400 bg-red-50/50' : 'border-[var(--card)] bg-white focus:border-[var(--primary)] focus:ring-4 focus:ring-[var(--primary)]/10'
-                      }`}
+                      className={`${inputBase} ${errors.destination ? inputError : inputNormal}`}
                     />
-                    {errors.destination && <p className="mt-1 text-xs text-red-500">{errors.destination}</p>}
+                    {errors.destination && <p className="text-xs text-red-500">{errors.destination}</p>}
                   </div>
                 </div>
               </div>
 
               {/* Vehicle & Driver Section */}
-              <div className="bg-[var(--background)]/30 rounded-2xl p-4 border border-[var(--card)]">
-                <h3 className="text-sm font-semibold text-[var(--text)]/60 mb-3">Assignment</h3>
-                <div className="grid grid-cols-2 gap-4">
+              <div className="bg-[var(--background)]/30 rounded-2xl p-4 border border-[var(--card-border)]">
+                <h3 className="text-sm font-semibold text-[var(--text-muted)] mb-3">Assignment</h3>
+                <div className="grid grid-cols-2 gap-3">
                   {/* Vehicle Selection */}
                   <div>
-                    <label className="block text-sm font-semibold text-[var(--text)] mb-1.5">Vehicle</label>
+                    <label className="block text-sm font-semibold text-[var(--text-main)] mb-1.5">Vehicle</label>
                     {vehicles.length === 0 ? (
-                      <p className="text-sm text-red-400 bg-red-50 px-4 py-3 rounded-2xl">No available vehicles</p>
+                      <p className="text-sm text-red-400 bg-red-50 px-4 py-3 rounded-xl">No available vehicles</p>
                     ) : (
                       <select
                         name="vehicle"
                         value={formData.vehicle}
                         onChange={handleChange}
-                        className={`w-full px-4 py-3 rounded-2xl border-2 outline-none transition-all duration-200 appearance-none cursor-pointer ${
-                          errors.vehicle ? 'border-red-400 bg-red-50/50' : 'border-[var(--card)] bg-white focus:border-[var(--primary)] focus:ring-4 focus:ring-[var(--primary)]/10'
-                        }`}
+                        className={`${inputBase} appearance-none cursor-pointer ${errors.vehicle ? inputError : inputNormal}`}
                       >
                         <option value="">Select a vehicle</option>
                         {vehicles.map((v) => (
@@ -177,32 +172,26 @@ const AddTripModal = ({ onClose, onSave }) => {
                         ))}
                       </select>
                     )}
-                    {errors.vehicle && <p className="mt-1 text-xs text-red-500">{errors.vehicle}</p>}
+                    {errors.vehicle && <p className="text-xs text-red-500">{errors.vehicle}</p>}
                     {selectedVehicle && (
-                      <div className="mt-2 flex gap-2 text-xs text-[var(--text)]/50">
-                        <span className="bg-[var(--background)] px-2 py-1 rounded-lg">
-                          Cap: {selectedVehicle.capacity}kg
-                        </span>
-                        <span className="bg-[var(--background)] px-2 py-1 rounded-lg">
-                          Type: {selectedVehicle.type}
-                        </span>
+                      <div className="mt-1 flex gap-2 text-xs text-[var(--text-muted)]">
+                        <span className="bg-[var(--background)] px-2 py-1 rounded-lg">Cap: {selectedVehicle.capacity}kg</span>
+                        <span className="bg-[var(--background)] px-2 py-1 rounded-lg">Type: {selectedVehicle.type}</span>
                       </div>
                     )}
                   </div>
 
                   {/* Driver Selection */}
                   <div>
-                    <label className="block text-sm font-semibold text-[var(--text)] mb-1.5">Driver</label>
+                    <label className="block text-sm font-semibold text-[var(--text-main)] mb-1.5">Driver</label>
                     {drivers.length === 0 ? (
-                      <p className="text-sm text-red-400 bg-red-50 px-4 py-3 rounded-2xl">No available drivers</p>
+                      <p className="text-sm text-red-400 bg-red-50 px-4 py-3 rounded-xl">No available drivers</p>
                     ) : (
                       <select
                         name="driver"
                         value={formData.driver}
                         onChange={handleChange}
-                        className={`w-full px-4 py-3 rounded-2xl border-2 outline-none transition-all duration-200 appearance-none cursor-pointer ${
-                          errors.driver ? 'border-red-400 bg-red-50/50' : 'border-[var(--card)] bg-white focus:border-[var(--primary)] focus:ring-4 focus:ring-[var(--primary)]/10'
-                        }`}
+                        className={`${inputBase} appearance-none cursor-pointer ${errors.driver ? inputError : inputNormal}`}
                       >
                         <option value="">Select a driver</option>
                         {drivers.map((d) => (
@@ -212,22 +201,21 @@ const AddTripModal = ({ onClose, onSave }) => {
                         ))}
                       </select>
                     )}
-                    {errors.driver && <p className="mt-1 text-xs text-red-500">{errors.driver}</p>}
+                    {errors.driver && <p className="text-xs text-red-500">{errors.driver}</p>}
                   </div>
                 </div>
               </div>
 
               {/* Load Section */}
-              <div className="bg-[var(--background)]/30 rounded-2xl p-4 border border-[var(--card)]">
-                <h3 className="text-sm font-semibold text-[var(--text)]/60 mb-3 flex items-center gap-2">
-                  <Package className="w-4 h-4" />
-                  Load & Distance
+              <div className="bg-[var(--background)]/30 rounded-2xl p-4 border border-[var(--card-border)]">
+                <h3 className="text-sm font-semibold text-[var(--text-muted)] mb-3 flex items-center gap-2">
+                  <Package className="w-4 h-4" /> Load & Distance
                 </h3>
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-sm font-semibold text-[var(--text)] mb-1.5">Cargo Weight (kg)</label>
+                    <label className="block text-sm font-semibold text-[var(--text-main)] mb-1.5">Cargo Weight (kg)</label>
                     <div className="relative">
-                      <Package className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text)]/40" />
+                      <Package className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text-muted)]" />
                       <input
                         type="number"
                         name="cargoWeight"
@@ -235,22 +223,18 @@ const AddTripModal = ({ onClose, onSave }) => {
                         onChange={handleChange}
                         min="1"
                         placeholder="e.g., 500"
-                        className={`w-full pl-10 pr-4 py-3 rounded-2xl border-2 outline-none transition-all duration-200 ${
-                          errors.cargoWeight ? 'border-red-400 bg-red-50/50' : 'border-[var(--card)] bg-white focus:border-[var(--primary)] focus:ring-4 focus:ring-[var(--primary)]/10'
-                        }`}
+                        className={`${inputBase} ${errors.cargoWeight ? inputError : inputNormal}`}
                       />
                     </div>
-                    {errors.cargoWeight && <p className="mt-1 text-xs text-red-500">{errors.cargoWeight}</p>}
+                    {errors.cargoWeight && <p className="text-xs text-red-500">{errors.cargoWeight}</p>}
                     {selectedVehicle && Number(formData.cargoWeight) > selectedVehicle.capacity && (
-                      <p className="mt-1 text-xs text-amber-500">
-                        ⚠️ Exceeds vehicle capacity ({selectedVehicle.capacity}kg)
-                      </p>
+                      <p className="mt-1 text-xs text-amber-500">⚠️ Exceeds vehicle capacity ({selectedVehicle.capacity}kg)</p>
                     )}
                   </div>
                   <div>
-                    <label className="block text-sm font-semibold text-[var(--text)] mb-1.5">Planned Distance (km)</label>
+                    <label className="block text-sm font-semibold text-[var(--text-main)] mb-1.5">Planned Distance (km)</label>
                     <div className="relative">
-                      <Gauge className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text)]/40" />
+                      <Gauge className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text-muted)]" />
                       <input
                         type="number"
                         name="plannedDistance"
@@ -258,9 +242,7 @@ const AddTripModal = ({ onClose, onSave }) => {
                         onChange={handleChange}
                         min="1"
                         placeholder="e.g., 200"
-                        className={`w-full pl-10 pr-4 py-3 rounded-2xl border-2 outline-none transition-all duration-200 ${
-                          errors.plannedDistance ? 'border-red-400 bg-red-50/50' : 'border-[var(--card)] bg-white focus:border-[var(--primary)] focus:ring-4 focus:ring-[var(--primary)]/10'
-                        }`}
+                        className={`${inputBase} ${errors.plannedDistance ? inputError : inputNormal}`}
                       />
                     </div>
                     {errors.plannedDistance && <p className="mt-1 text-xs text-red-500">{errors.plannedDistance}</p>}
@@ -273,21 +255,17 @@ const AddTripModal = ({ onClose, onSave }) => {
                 <button
                   type="button"
                   onClick={onClose}
-                  className="flex-1 py-3 px-6 rounded-2xl border-2 border-[var(--card)] font-semibold text-[var(--text)]/60 hover:bg-[var(--background)] transition-all duration-200"
+                  className="flex-1 py-3 px-6 rounded-xl border-2 border-[var(--card-border)] font-semibold text-[var(--text-muted)] hover:bg-[var(--background)] transition-all duration-200"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSaving || isLoading}
-                  className="flex-1 py-3 px-6 rounded-2xl bg-gradient-to-r from-[var(--primary)] to-[var(--primary)]/90 text-white font-semibold shadow-lg shadow-[var(--primary)]/20 hover:shadow-xl transition-all duration-200 disabled:opacity-50 flex items-center justify-center gap-2"
+                  className="flex-1 py-3 px-6 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-white font-semibold shadow-lg shadow-amber-500/20 hover:shadow-xl transition-all duration-200 disabled:opacity-50 flex items-center justify-center gap-2"
                 >
-                  {isSaving ? (
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                  ) : (
-                    <Save className="w-4 h-4" />
-                  )}
-                  {isSaving ? 'Creating...' : 'Create Trip'}
+                  {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+                  {isSaving ? 'Saving...' : 'Create Record'}
                 </button>
               </div>
             </>

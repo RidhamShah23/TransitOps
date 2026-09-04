@@ -87,25 +87,25 @@ const SignIn = () => {
       {/* Brand Header */}
       <div className="text-center mb-10">
         <Link to="/" className="inline-flex items-center gap-3 mb-6 group">
-          <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[var(--primary)] to-[var(--primary)]/80 flex items-center justify-center shadow-lg shadow-[var(--primary)]/20 group-hover:shadow-xl group-hover:shadow-[var(--primary)]/30 transition-all duration-300 group-hover:scale-105">
-            <Truck className="w-7 h-7 text-white" strokeWidth={1.5} />
+          <div className="w-14 h-14 rounded-2xl bg-amber-50 flex items-center justify-center shadow-lg shadow-amber-500/20 group-hover:shadow-xl group-hover:shadow-amber-500/30 transition-all duration-300 group-hover:scale-105">
+            <Truck className="w-7 h-7 text-amber-500" strokeWidth={1.5} />
           </div>
-          <span className="text-3xl font-bold text-[var(--accent)] tracking-tight">TransitOps</span>
+          <span className="text-3xl font-bold text-[var(--text-main)] tracking-tight">TransitOps</span>
         </Link>
-        <h1 className="text-4xl font-bold text-[var(--text)] mb-2 tracking-tight">Welcome Back</h1>
-        <p className="text-[var(--text)]/50 text-lg">Sign in to manage your fleet operations</p>
+        <h1 className="text-4xl font-bold text-[var(--text-main)] mb-2 tracking-tight">Welcome Back</h1>
+        <p className="text-[var(--text-muted)] text-lg">Sign in to manage your fleet operations</p>
       </div>
 
       {/* Sign In Card */}
-      <div className="bg-white rounded-3xl shadow-lg shadow-black/5 border border-[var(--card)] p-8 transition-all duration-300 hover:shadow-xl">
+      <div className="bg-white rounded-3xl shadow-lg shadow-black/5 border border-[var(--card-border)] p-8 transition-all duration-300 hover:shadow-xl">
         <form onSubmit={handleSubmit} className="space-y-5" noValidate>
           {/* Email */}
           <div>
-            <label htmlFor="email" className="block text-sm font-semibold text-[var(--text)] mb-1.5">
+            <label htmlFor="email" className="block text-sm font-semibold text-[var(--text-main)] mb-1.5">
               Email Address
             </label>
             <div className="relative">
-              <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-[var(--text)]/40">
+              <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-[var(--text-muted)]/40">
                 <Mail className="w-5 h-5" strokeWidth={1.5} />
               </div>
               <input
@@ -117,7 +117,7 @@ const SignIn = () => {
                 className={`w-full pl-12 pr-4 py-3.5 rounded-2xl border-2 transition-all duration-200 outline-none ${
                   errors.email
                     ? 'border-red-400 bg-red-50/50 focus:border-red-500 focus:ring-4 focus:ring-red-500/10'
-                    : 'border-[var(--card)] bg-[var(--background)]/50 focus:border-[var(--primary)] focus:ring-4 focus:ring-[var(--primary)]/10'
+                    : 'border-[var(--card-border)] bg-[var(--background)]/50 focus:border-[var(--primary)] focus:ring-4 focus:ring-[var(--primary)]/10'
                 }`}
                 placeholder="john@company.com"
                 disabled={isLoading}
@@ -135,7 +135,7 @@ const SignIn = () => {
           {/* Password */}
           <div>
             <div className="flex items-center justify-between mb-1.5">
-              <label htmlFor="password" className="block text-sm font-semibold text-[var(--text)]">
+              <label htmlFor="password" className="block text-sm font-semibold text-[var(--text-main)]">
                 Password
               </label>
               <button type="button" className="text-sm text-[var(--primary)] hover:text-[var(--primary)]/80 font-medium transition-colors">
@@ -143,7 +143,7 @@ const SignIn = () => {
               </button>
             </div>
             <div className="relative">
-              <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-[var(--text)]/40">
+              <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-[var(--text-muted)]/40">
                 <Lock className="w-5 h-5" strokeWidth={1.5} />
               </div>
               <input
@@ -155,7 +155,7 @@ const SignIn = () => {
                 className={`w-full pl-12 pr-12 py-3.5 rounded-2xl border-2 transition-all duration-200 outline-none ${
                   errors.password
                     ? 'border-red-400 bg-red-50/50 focus:border-red-500 focus:ring-4 focus:ring-red-500/10'
-                    : 'border-[var(--card)] bg-[var(--background)]/50 focus:border-[var(--primary)] focus:ring-4 focus:ring-[var(--primary)]/10'
+                    : 'border-[var(--card-border)] bg-[var(--background)]/50 focus:border-[var(--primary)] focus:ring-4 focus:ring-[var(--primary)]/10'
                 }`}
                 placeholder="••••••••"
                 disabled={isLoading}
@@ -164,7 +164,7 @@ const SignIn = () => {
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute inset-y-0 right-0 pr-4 flex items-center text-[var(--text)]/40 hover:text-[var(--text)]/70 transition-colors"
+                className="absolute inset-y-0 right-0 pr-4 flex items-center text-[var(--text-muted)]/40 hover:text-[var(--text)]/70 transition-colors"
                 tabIndex={-1}
               >
                 {showPassword ? <EyeOff className="w-5 h-5" strokeWidth={1.5} /> : <Eye className="w-5 h-5" strokeWidth={1.5} />}
@@ -191,12 +191,12 @@ const SignIn = () => {
               <div className={`w-5 h-5 rounded-lg border-2 transition-all duration-200 flex items-center justify-center ${
                 formData.rememberMe
                   ? 'bg-[var(--primary)] border-[var(--primary)]'
-                  : 'border-[var(--card)] group-hover:border-[var(--primary)]/50'
+                  : 'border-[var(--card-border)] group-hover:border-[var(--primary)]/50'
               }`}>
                 {formData.rememberMe && <Check className="w-3 h-3 text-white" strokeWidth={3} />}
               </div>
             </div>
-            <span className="text-sm text-[var(--text)]/60 group-hover:text-[var(--text)]/80 transition-colors">
+            <span className="text-sm text-[var(--text-muted)]/60 group-hover:text-[var(--text)]/80 transition-colors">
               Remember me for 30 days
             </span>
           </label>
@@ -205,7 +205,7 @@ const SignIn = () => {
           <button
             type="submit"
             disabled={isLoading}
-            className="w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-[var(--primary)] to-[var(--primary)]/90 text-white font-semibold text-base shadow-lg shadow-[var(--primary)]/20 hover:shadow-xl hover:shadow-[var(--primary)]/30 focus:outline-none focus:ring-4 focus:ring-[var(--primary)]/30 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-300 active:scale-[0.98]"
+            className="w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 text-white font-semibold text-base shadow-lg shadow-amber-500/20 hover:shadow-xl hover:shadow-amber-500/30 focus:outline-none focus:ring-4 focus:ring-[var(--primary)]/30 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-300 active:scale-[0.98]"
           >
             {isLoading ? (
               <span className="flex items-center justify-center gap-2">
@@ -223,7 +223,7 @@ const SignIn = () => {
       </div>
 
       {/* Sign Up Link */}
-      <p className="text-center text-sm text-[var(--text)]/40 mt-8">
+      <p className="text-center text-sm text-[var(--text-muted)]/40 mt-8">
         Don't have an account?{' '}
         <Link to="/signup" className="text-[var(--primary)] font-semibold hover:text-[var(--primary)]/80 transition-colors">
           Create Account

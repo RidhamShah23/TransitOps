@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { vehicleAPI } from '../../services/api';
+import { useAuth } from '../../context/AuthContext';
 import { toast } from 'sonner';
 import {
   Truck,
@@ -15,6 +16,7 @@ import VehicleTable from '../../components/fleet/VehicleTable';
 import FleetFilters from '../../components/fleet/FleetFilters';
 import AddVehicleModal from '../../components/fleet/AddVehicleModal';
 import LoadingSpinner from '../../components/ui/LoadingSpinner';
+import StatCard from '../../components/dashboard/StatCard';
 
 const Fleet = () => {
   const [vehicles, setVehicles] = useState([]);
@@ -23,6 +25,9 @@ const Fleet = () => {
   const [showAddModal, setShowAddModal] = useState(false);
   const [editingVehicle, setEditingVehicle] = useState(null);
   const [filters, setFilters] = useState({ status: '', type: '', search: '' });
+  const { isFleetManager } = useAuth();
+
+  const canManage = isFleetManager;
 
   const fetchVehicles = useCallback(async () => {
     setIsLoading(true);
@@ -110,8 +115,8 @@ const Fleet = () => {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-[var(--accent)] tracking-tight">Vehicle Registry</h1>
-          <p className="mt-1 text-[var(--text)]/50">
+          <h1 className="text-3xl font-bold text-[var(--text-main)] tracking-tight">Vehicle Registry</h1>
+          <p className="mt-1 text-[var(--text-muted)]">
             Manage all fleet vehicles from one place
           </p>
         </div>
@@ -119,28 +124,30 @@ const Fleet = () => {
           <button
             onClick={fetchVehicles}
             disabled={isLoading}
-            className="p-2.5 rounded-xl border-2 border-[var(--card)] bg-white hover:bg-[var(--background)] transition-all duration-200"
+            className="p-2.5 rounded-xl border border-[var(--card-border)] bg-white hover:bg-[var(--background)] transition-all duration-200 text-[var(--text-muted)] hover:text-[var(--text-main)] shadow-sm"
             title="Refresh"
           >
-            <RefreshCw className={`w-5 h-5 text-[var(--text)]/60 ${isLoading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-5 h-5 ${isLoading ? 'animate-spin' : ''}`} />
           </button>
-          <button
-            onClick={() => setShowAddModal(true)}
-            className="flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-gradient-to-r from-[var(--primary)] to-[var(--primary)]/90 text-white font-semibold shadow-lg shadow-[var(--primary)]/20 hover:shadow-xl transition-all duration-200 active:scale-[0.98]"
-          >
-            <Plus className="w-5 h-5" />
-            Add Vehicle
-          </button>
+          {canManage && (
+            <button
+              onClick={() => setShowAddModal(true)}
+              className="flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-gradient-to-r from-[var(--primary)] to-[var(--primary)]/90 text-white font-semibold shadow-lg shadow-[var(--primary)]/20 hover:shadow-xl transition-all duration-200 active:scale-[0.98]"
+            >
+              <Plus className="w-5 h-5" />
+              Add Vehicle
+            </button>
+          )}
         </div>
       </div>
 
       {/* Stats Cards */}
       <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-        <StatCard label="Total Vehicles" value={stats.total} color="#729969" icon={Truck} />
-        <StatCard label="Active (On Trip)" value={stats.active} color="#3B82F6" icon={Activity} />
-        <StatCard label="Available" value={stats.available} color="#10B981" icon={TrendingUp} />
-        <StatCard label="In Shop" value={stats.inShop} color="#F59E0B" icon={Wrench} />
-        <StatCard label="Retired" value={stats.retired} color="#6B7280" icon={AlertTriangle} />
+        <StatCard icon={Truck} label="Total Vehicles" value={stats.total} color="#64748b" />
+        <StatCard icon={Activity} label="Active" value={stats.active} color="#3b82f6" />
+        <StatCard icon={TrendingUp} label="Available" value={stats.available} color="#10b981" />
+        <StatCard icon={Wrench} label="In Shop" value={stats.inShop} color="#f59e0b" />
+        <StatCard icon={AlertTriangle} label="Retired" value={stats.retired} color="#6b7280" />
       </div>
 
       {/* Filters */}
@@ -159,6 +166,7 @@ const Fleet = () => {
           vehicles={filteredVehicles}
           onEdit={handleEdit}
           onDelete={handleDelete}
+          canManage={canManage}
         />
       )}
 
@@ -173,15 +181,5 @@ const Fleet = () => {
     </div>
   );
 };
-
-const StatCard = ({ label, value, color, icon: Icon }) => (
-  <div className="bg-white rounded-2xl p-4 border border-[var(--card)] shadow-sm hover:shadow-md transition-all duration-200">
-    <div className="flex items-center justify-between mb-1">
-      <p className="text-xs font-medium text-[var(--text)]/50 uppercase tracking-wider">{label}</p>
-      {Icon && <Icon className="w-4 h-4" style={{ color }} />}
-    </div>
-    <p className="text-2xl font-bold text-[var(--accent)]">{value}</p>
-  </div>
-);
 
 export default Fleet;
