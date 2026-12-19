@@ -32,6 +32,17 @@ export const createMaintenance = async (c: any) => {
       return c.json({ error: 'Cannot add maintenance for a retired vehicle.' }, 400);
     }
 
+    // Prevent duplicate OPEN maintenance for same vehicle
+    const existingOpen = await Maintenance.findOne({ vehicle: vehicleId, status: 'OPEN' });
+    if (existingOpen) {
+      return c.json({ error: 'Vehicle already has an open maintenance record. Close it first.' }, 400);
+    }
+
+    // Vehicle already in shop shouldn't get another maintenance record
+    if (vehicle.status === 'IN_SHOP') {
+      return c.json({ error: 'Vehicle is already in shop.' }, 400);
+    }
+
     // Create Maintenance Record (Status: OPEN)
     const maintenance = new Maintenance({
       vehicle: vehicleId,

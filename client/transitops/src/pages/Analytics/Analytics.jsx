@@ -14,6 +14,8 @@ import {
   AlertTriangle,
   Activity,
   Wrench,
+  Download,
+  Clock,
 } from 'lucide-react';
 import {
   PieChart, Pie, Cell, ResponsiveContainer,
@@ -21,6 +23,7 @@ import {
   LineChart, Line,
 } from 'recharts';
 import LoadingSpinner from '../../components/ui/LoadingSpinner';
+import StatCard from '../../components/dashboard/StatCard';
 
 const PIE_COLORS = ['#729969', '#3B82F6', '#F59E0B', '#EF4444', '#8B5CF6', '#6B7280', '#10B981'];
 const CHART_COLORS = ['#729969', '#3B82F6', '#F59E0B', '#EF4444', '#8B5CF6', '#10B981'];
@@ -41,8 +44,8 @@ const statusLabels = {
 const CustomTooltip = ({ active, payload, label }) => {
   if (active && payload && payload.length) {
     return (
-      <div className="bg-white rounded-xl shadow-lg border border-[var(--card)] p-3 text-sm">
-        <p className="font-semibold text-[var(--text)] mb-1">{label || payload[0].name}</p>
+      <div className="bg-white rounded-xl shadow-lg border border-[var(--card-border)] p-3 text-sm">
+        <p className="font-semibold text-[var(--text-primary)] mb-1">{label || payload[0].name}</p>
         {payload.map((entry, idx) => (
           <p key={idx} style={{ color: entry.color }} className="font-medium">
             {entry.name}: {typeof entry.value === 'number' ? entry.value.toLocaleString('en-IN') : entry.value}
@@ -64,9 +67,9 @@ const Analytics = () => {
   const [monthlyFuel, setMonthlyFuel] = useState([]);
   const [driverStatus, setDriverStatus] = useState([]);
   const [expenseBreakdown, setExpenseBreakdown] = useState(null);
-  const { isFleetManager, isFinancialAnalyst } = useAuth();
+  const { isFleetManager, isFinancialAnalyst, isAdmin } = useAuth();
 
-  const canViewFull = isFleetManager || isFinancialAnalyst;
+  const canViewFull = isFleetManager || isFinancialAnalyst || isAdmin;
 
   const formatCurrency = (amount) =>
     new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(amount || 0);
@@ -139,8 +142,8 @@ const Analytics = () => {
           <div className="w-16 h-16 rounded-2xl bg-red-100 flex items-center justify-center mx-auto mb-4">
             <AlertTriangle className="w-8 h-8 text-red-500" />
           </div>
-          <h2 className="text-2xl font-bold text-[var(--text)] mb-2">Access Restricted</h2>
-          <p className="text-[var(--text)]/50">
+          <h2 className="text-2xl font-bold text-[var(--text-primary)] mb-2">Access Restricted</h2>
+          <p className="text-[var(--text-secondary)]">
             Only Fleet Managers and Financial Analysts can access analytics.
           </p>
         </div>
@@ -202,47 +205,127 @@ const Analytics = () => {
       efficiency: v.fuelEfficiency,
     }));
 
+  // CSV Export functionality
+  const exportToCSV = (data, filename) => {
+    if (!data || data.length === 0) {
+      toast.error('No data to export');
+      return;
+    }
+    const headers = Object.keys(data[0]);
+    const csvContent = [
+      headers.join(','),
+      ...data.map(row => headers.map(header => {
+        const value = row[header];
+        // Escape commas and quotes in values
+        if (typeof value === 'string' && (value.includes(',') || value.includes('"'))) {
+          return `"${value.replace(/"/g, '""')}"`;
+        }
+        return value;
+      }).join(','))
+    ].join('\n');
+    
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `${filename}_${new Date().toISOString().split('T')[0]}.csv`;
+    link.click();
+    toast.success(`${filename} exported successfully`);
+  };
+
+  const handleExport = () => {
+    switch (activeTab) {
+      case 'overview':
+        // Export vehicle status, trip status, driver status
+        if (analytics?.vehicleDetails) {
+          exportToCSV(analytics.vehicleDetails.map(v => ({
+            Vehicle: v.name || v.regNo,
+            Registration: v.regNo,
+            Acquisition_Cost: v.acqCost,
+            Operational_Cost: v.operationalCost,
+            Fuel_Efficiency_km_per_L: v.fuelEfficiency,
+            ROI_Percent: v.roi,
+            Total_Revenue: v.totalRevenue || 0,
+          })), 'fleet_overview');
+        }
+        break;
+      case 'vehicles':
+        if (costData.length > 0) {
+          exportToCSV(costData.map(v => ({
+            Vehicle: v.name,
+            Operational_Cost: v.cost,
+            Fuel_Efficiency_km_per_L: v.efficiency,
+            ROI_Percent: v.roi,
+          })), 'vehicle_costs');
+        }
+        break;
+      case 'financial':
+        if (analytics?.vehicleDetails) {
+          exportToCSV(analytics.vehicleDetails.map(v => ({
+            Vehicle: v.name || v.regNo,
+            Registration: v.regNo,
+            Acquisition_Cost: v.acqCost,
+            Operational_Cost: v.operationalCost,
+            Fuel_Efficiency_km_per_L: v.fuelEfficiency,
+            ROI_Percent: v.roi,
+            Total_Revenue: v.totalRevenue || 0,
+          })), 'financial_analysis');
+        }
+        break;
+    }
+  };
+
   return (
     <div className="space-y-6 animate-fade-in">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-[var(--accent)] tracking-tight">Fleet Analytics</h1>
-          <p className="mt-1 text-[var(--text-muted)]">
+          <h1 className="text-3xl font-bold text-[var(--text-primary)] tracking-tight">Fleet Analytics</h1>
+          <p className="mt-1 text-[var(--text-secondary)]">
             Comprehensive fleet performance insights and cost analysis
           </p>
         </div>
-        <button
-          onClick={fetchAll}
-          disabled={isLoading}
-          className="p-2.5 rounded-xl border border-[var(--card-border)] bg-white hover:bg-[var(--background)] transition-all duration-200 text-[var(--text-muted)] hover:text-[var(--text-main)] shadow-sm"
-          title="Refresh"
-        >
-          <RefreshCw className={`w-5 h-5 ${isLoading ? 'animate-spin' : ''}`} />
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={handleExport}
+            disabled={isLoading}
+            className="btn-primary"
+            title="Export current view as CSV"
+          >
+            <Download className="w-5 h-5" />
+            Export CSV
+          </button>
+          <button
+            onClick={fetchAll}
+            disabled={isLoading}
+            className="btn-ghost"
+            title="Refresh"
+          >
+            <RefreshCw className={`w-5 h-5 ${isLoading ? 'animate-spin' : ''}`} />
+          </button>
+        </div>
       </div>
 
       {/* KPI Cards */}
       {kpis && (
         <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-4">
-          <KpiCard icon={Truck} label="Total Vehicles" value={kpis.totalVehicles} color="#729969" />
-          <KpiCard icon={Truck} label="Active" value={kpis.activeVehicles} color="#3B82F6" />
-          <KpiCard icon={Truck} label="Available" value={kpis.availableVehicles} color="#10B981" />
-          <KpiCard icon={Wrench} label="In Shop" value={kpis.inShopVehicles} color="#F59E0B" />
-          <KpiCard icon={Route} label="Active Trips" value={kpis.activeTrips} color="#3B82F6" />
-          <KpiCard icon={Route} label="Pending" value={kpis.pendingTrips} color="#8B5CF6" />
-          <KpiCard icon={TrendingUp} label="Utilization" value={`${kpis.fleetUtilization}%`} color="#10B981" />
+          <StatCard icon={Truck} label="Total Vehicles" value={kpis.totalVehicles} />
+          <StatCard icon={Activity} label="Active" value={kpis.activeVehicles} />
+          <StatCard icon={TrendingUp} label="Available" value={kpis.availableVehicles} />
+          <StatCard icon={Wrench} label="In Shop" value={kpis.inShopVehicles} />
+          <StatCard icon={Route} label="Active Trips" value={kpis.activeTrips} />
+          <StatCard icon={Clock} label="Pending" value={kpis.pendingTrips} />
+          <StatCard icon={TrendingUp} label="Utilization" value={`${kpis.fleetUtilization}%`} />
         </div>
       )}
 
       {/* Tabs */}
-      <div className="flex gap-1 p-1 rounded-2xl bg-[var(--card-border)]/50 border border-[var(--card-border)] w-fit">
+      <div className="flex gap-1 p-1 rounded-2xl bg-[var(--color-surface-100)] border border-[var(--card-border)] w-fit">
         <button
           onClick={() => setActiveTab('overview')}
           className={`flex items-center gap-2 px-5 py-2.5 rounded-xl font-medium text-sm transition-all duration-200 ${
             activeTab === 'overview'
-              ? 'bg-white text-[var(--primary)] shadow-sm'
-              : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
+              ? 'bg-white text-[var(--color-brand-700)] shadow-sm'
+              : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
           }`}
         >
           <BarChart3 className="w-4 h-4" />
@@ -252,8 +335,8 @@ const Analytics = () => {
           onClick={() => setActiveTab('vehicles')}
           className={`flex items-center gap-2 px-5 py-2.5 rounded-xl font-medium text-sm transition-all duration-200 ${
             activeTab === 'vehicles'
-              ? 'bg-white text-[var(--primary)] shadow-sm'
-              : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
+              ? 'bg-white text-[var(--color-brand-700)] shadow-sm'
+              : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
           }`}
         >
           <Truck className="w-4 h-4" />
@@ -263,8 +346,8 @@ const Analytics = () => {
           onClick={() => setActiveTab('financial')}
           className={`flex items-center gap-2 px-5 py-2.5 rounded-xl font-medium text-sm transition-all duration-200 ${
             activeTab === 'financial'
-              ? 'bg-white text-[var(--primary)] shadow-sm'
-              : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
+              ? 'bg-white text-[var(--color-brand-700)] shadow-sm'
+              : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
           }`}
         >
           <DollarSign className="w-4 h-4" />
@@ -520,26 +603,9 @@ const Analytics = () => {
         <div className="space-y-6">
           {/* Overall Cost Summary */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="bg-white rounded-2xl p-5 border border-[var(--card-border)] shadow-sm">
-              <p className="text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider mb-1">Overall Operational Cost</p>
-              <p className="text-3xl font-bold text-[var(--text-main)]">
-                {formatCurrency(analytics?.overallOperationalCost || 0)}
-              </p>
-            </div>
-            <div className="bg-white rounded-2xl p-5 border border-[var(--card-border)] shadow-sm">
-              <p className="text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider mb-1">Total Fleet Value</p>
-              <p className="text-3xl font-bold text-[var(--text-main)]">
-                {formatCurrency((analytics?.vehicleDetails || []).reduce((s, v) => s + (v.acqCost || 0), 0))}
-              </p>
-            </div>
-            <div className="bg-white rounded-2xl p-5 border border-[var(--card-border)] shadow-sm">
-              <p className="text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider mb-1">Avg ROI</p>
-              <p className="text-3xl font-bold text-[var(--text-main)]">
-                {analytics?.vehicleDetails?.length > 0
-                  ? `${(analytics.vehicleDetails.reduce((s, v) => s + (v.roi || 0), 0) / analytics.vehicleDetails.length).toFixed(1)}%`
-                  : '0%'}
-              </p>
-            </div>
+            <StatCard icon={Activity} label="Overall Operational Cost" value={formatCurrency(analytics?.overallOperationalCost || 0)} />
+            <StatCard icon={Truck} label="Total Fleet Value" value={formatCurrency((analytics?.vehicleDetails || []).reduce((s, v) => s + (v.acqCost || 0), 0))} />
+            <StatCard icon={TrendingUp} label="Avg ROI" value={analytics?.vehicleDetails?.length > 0 ? `${(analytics.vehicleDetails.reduce((s, v) => s + (v.roi || 0), 0) / analytics.vehicleDetails.length).toFixed(1)}%` : '0%'} />
           </div>
 
           {/* ROI by Vehicle */}
@@ -573,24 +639,24 @@ const Analytics = () => {
                 <table className="w-full">
                   <thead>
                     <tr className="border-b border-[var(--card-border)] bg-[var(--background)]/50">
-                      <th className="px-4 py-3 text-left text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">Vehicle</th>
-                      <th className="px-4 py-3 text-right text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">Acq. Cost</th>
-                      <th className="px-4 py-3 text-right text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">Op. Cost</th>
-                      <th className="px-4 py-3 text-right text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">Fuel Eff.</th>
-                      <th className="px-4 py-3 text-right text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">ROI</th>
+                      <th className="table-header">Vehicle</th>
+                      <th className="table-header-right">Acq. Cost</th>
+                      <th className="table-header-right">Op. Cost</th>
+                      <th className="table-header-right">Fuel Eff.</th>
+                      <th className="table-header-right">ROI</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[var(--card-border)]">
                     {analytics.vehicleDetails.map((v) => (
-                      <tr key={v.vehicleId} className="hover:bg-[var(--background)]/50 transition-colors">
-                        <td className="px-4 py-3">
-                          <span className="text-sm font-medium text-[var(--text-main)]">{v.name || v.regNo}</span>
+                      <tr key={v.vehicleId} className="hover:bg-[var(--background)]/40 transition-colors">
+                        <td className="table-cell">
+                          <span className="text-sm font-medium text-[var(--text-primary)]">{v.name || v.regNo}</span>
                         </td>
-                        <td className="px-4 py-3 text-right text-sm text-[var(--text-muted)]">{formatCurrency(v.acqCost)}</td>
-                        <td className="px-4 py-3 text-right text-sm font-semibold text-[var(--text-main)]">{formatCurrency(v.operationalCost)}</td>
-                        <td className="px-4 py-3 text-right text-sm text-[var(--text-muted)]">{v.fuelEfficiency} km/L</td>
-                        <td className="px-4 py-3 text-right">
-                          <span className={`text-sm font-semibold ${v.roi >= 0 ? 'text-green-600' : 'text-red-500'}`}>
+                        <td className="table-cell text-right text-sm text-[var(--text-secondary)] tabular-nums">{formatCurrency(v.acqCost)}</td>
+                        <td className="table-cell text-right text-sm font-semibold text-[var(--text-primary)] tabular-nums">{formatCurrency(v.operationalCost)}</td>
+                        <td className="table-cell text-right text-sm text-[var(--text-tertiary)] tabular-nums">{v.fuelEfficiency} km/L</td>
+                        <td className="table-cell text-right">
+                          <span className={`text-sm font-semibold ${v.roi >= 0 ? 'text-[var(--status-success)]' : 'text-[var(--status-danger)]'}`}>
                             {v.roi}%
                           </span>
                         </td>
@@ -609,21 +675,15 @@ const Analytics = () => {
   );
 };
 
-const KpiCard = ({ icon: Icon, label, value, color }) => (
-  <div className="bg-white rounded-2xl p-4 border border-[var(--card-border)] shadow-sm hover:shadow-md transition-all duration-200">
-    <div className="flex items-center justify-between mb-1">
-      <p className="text-xs font-medium text-[var(--text-muted)] uppercase tracking-wider">{label}</p>
-      {Icon && <Icon className="w-4 h-4" style={{ color }} />}
-    </div>
-    <p className="text-2xl font-bold text-[var(--text-main)]">{value}</p>
-  </div>
+const KpiCard = ({ icon: Icon, label, value }) => (
+  <StatCard icon={Icon} label={label} value={value} />
 );
 
 const ChartCard = ({ title, icon: Icon, children }) => (
-  <div className="bg-white rounded-2xl p-5 border border-[var(--card-border)] shadow-sm">
+  <div className="bg-white rounded-3xl border border-[var(--card-border)] shadow-sm p-6">
     <div className="flex items-center gap-2 mb-4">
-      {Icon && <Icon className="w-5 h-5 text-[var(--primary)]" />}
-      <h3 className="text-base font-semibold text-[var(--text-main)]">{title}</h3>
+      {Icon && <Icon className="w-5 h-5 text-[var(--color-brand-600)]" />}
+      <h3 className="text-base font-semibold text-[var(--text-primary)]">{title}</h3>
     </div>
     {children}
   </div>
@@ -632,8 +692,8 @@ const ChartCard = ({ title, icon: Icon, children }) => (
 const EmptyChart = ({ message = 'No data available' }) => (
   <div className="flex items-center justify-center py-12">
     <div className="text-center">
-      <BarChart3 className="w-8 h-8 text-[var(--text-muted)]/30 mx-auto mb-2" />
-      <p className="text-sm text-[var(--text-muted)]">{message}</p>
+      <BarChart3 className="w-8 h-8 text-[var(--text-quaternary)] mx-auto mb-2" />
+      <p className="text-sm text-[var(--text-tertiary)]">{message}</p>
     </div>
   </div>
 );

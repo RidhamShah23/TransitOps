@@ -1,10 +1,11 @@
 import { MapPin, Package, Gauge } from 'lucide-react';
 
+// Status colors using design system tokens
 const statusColorMap = {
-  DRAFT: 'bg-slate-100 text-slate-600 border-slate-200',
-  DISPATCHED: 'bg-blue-100 text-blue-700 border-blue-200',
-  COMPLETED: 'bg-emerald-100 text-emerald-700 border-emerald-200',
-  CANCELLED: 'bg-red-100 text-red-700 border-red-200',
+  DRAFT: 'bg-[var(--color-surface-100)] text-[var(--text-muted)] border-[var(--color-surface-200)]',
+  DISPATCHED: 'bg-[var(--status-info)/15] text-[var(--status-info)] border-[var(--status-info)/30]',
+  COMPLETED: 'bg-[var(--status-success)/15] text-[var(--status-success)] border-[var(--status-success)/30]',
+  CANCELLED: 'bg-[var(--status-danger)/15] text-[var(--status-danger)] border-[var(--status-danger)/30]',
 };
 
 const tripStatusLabels = {

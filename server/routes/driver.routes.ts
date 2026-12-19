@@ -13,9 +13,9 @@ export const driverRoutes = new Hono();
 // Apply auth middleware to all driver routes
 driverRoutes.use('/*', authMiddleware);
 
-// GET routes (Fleet Manager & Safety Officer can view)
-driverRoutes.get('/', requireRole('FLEET_MANAGER', 'SAFETY_OFFICER'), getDrivers);
-driverRoutes.get('/:id', requireRole('FLEET_MANAGER', 'SAFETY_OFFICER'), getDriverById);
+// GET routes (Admin read-only, Fleet Manager & Safety Officer can view)
+driverRoutes.get('/', requireRole('ADMIN', 'FLEET_MANAGER', 'SAFETY_OFFICER'), getDrivers);
+driverRoutes.get('/:id', requireRole('ADMIN', 'FLEET_MANAGER', 'SAFETY_OFFICER'), getDriverById);
 
 // POST, PUT, DELETE (Only Fleet Manager can do this)
 driverRoutes.post('/', requireRole('FLEET_MANAGER'), createDriver);

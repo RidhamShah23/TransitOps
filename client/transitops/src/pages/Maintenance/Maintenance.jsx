@@ -25,9 +25,9 @@ const Maintenance = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [showAddModal, setShowAddModal] = useState(false);
   const [filters, setFilters] = useState({ status: '', search: '' });
-  const { isFleetManager } = useAuth();
+  const { isFleetManager, isAdmin } = useAuth();
 
-  const canManage = isFleetManager;
+  const canManage = isFleetManager || isAdmin;
 
   const fetchLogs = useCallback(async () => {
     setIsLoading(true);

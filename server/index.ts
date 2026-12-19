@@ -8,6 +8,7 @@ import { tripRoutes } from './routes/trip.routes';
 import { maintenanceRoutes } from './routes/maintenance.routes';
 import { expenseRoutes } from './routes/expense.routes';
 import { analyticsRoutes } from './routes/analytics.routes';
+import { adminRoutes } from './routes/admin.routes';
 import { serve } from '@hono/node-server';
 import dotenv from 'dotenv';
 dotenv.config();
@@ -38,6 +39,7 @@ app.route('/api/trips', tripRoutes);
 app.route('/api/maintenance', maintenanceRoutes);
 app.route('/api/expenses', expenseRoutes);
 app.route('/api/analytics', analyticsRoutes);
+app.route('/api/admin', adminRoutes);
 
 // Test Route
 app.get('/', (c) => c.json({ message: 'TransitOps API is running 🚀' }));

@@ -72,8 +72,8 @@ const SignUp = () => {
 
     if (result.success) {
       toast.success('Account created successfully!', {
-        description: `Welcome aboard! Sign in to continue as ${ROLE_LABELS[formData.role]}.`,
-        duration: 5000,
+        description: result.message || `Welcome aboard! Your account is pending admin approval. You'll be able to sign in once approved.`,
+        duration: 8000,
       });
       navigate('/login', { state: { registered: true, email: formData.email } });
     } else {

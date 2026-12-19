@@ -103,6 +103,11 @@ export const dispatchTrip = async (c: any) => {
       return c.json({ error: 'Vehicle or Driver is no longer available.' }, 400);
     }
 
+    // Check driver license expiry again at dispatch time
+    if (new Date(driver.expiry) < new Date()) {
+      return c.json({ error: 'Driver license has expired. Cannot dispatch trip.' }, 400);
+    }
+
     // Update Trip Status
     trip.status = 'DISPATCHED';
     await trip.save();
@@ -120,6 +125,8 @@ export const dispatchTrip = async (c: any) => {
 // COMPLETE TRIP (Dispatched -> Completed)
 export const completeTrip = async (c: any) => {
   try {
+    const { finalOdometer, fuelConsumed, revenue } = await c.req.json().catch(() => ({}));
+    
     const trip = await Trip.findById(c.req.param('id'));
     if (!trip) return c.json({ error: 'Trip not found' }, 404);
 
@@ -127,12 +134,37 @@ export const completeTrip = async (c: any) => {
       return c.json({ error: `Trip cannot be completed. Current status: ${trip.status}` }, 400);
     }
 
-    // Update Trip Status
+    // Validate finalOdometer if provided
+    const vehicle = await Vehicle.findById(trip.vehicle);
+    if (finalOdometer !== undefined && vehicle) {
+      if (finalOdometer < vehicle.odometer) {
+        return c.json({ error: `Final odometer (${finalOdometer}) cannot be less than current odometer (${vehicle.odometer}).` }, 400);
+      }
+    }
+
+    // Use a session for atomic updates (if using MongoDB replica set)
+    // For standalone, we'll do sequential updates with error handling
+    
+    // Update Trip with completion data
     trip.status = 'COMPLETED';
+    if (finalOdometer !== undefined) trip.finalOdometer = finalOdometer;
+    if (fuelConsumed !== undefined) trip.fuelConsumed = fuelConsumed;
+    if (revenue !== undefined) trip.revenue = revenue;
     await trip.save();
 
-    // Auto Update Vehicle & Driver Status back to AVAILABLE
-    await Vehicle.findByIdAndUpdate(trip.vehicle, { status: 'AVAILABLE' });
+    // Update Vehicle Odometer and Status
+    if (vehicle && finalOdometer !== undefined) {
+      vehicle.odometer = finalOdometer;
+      vehicle.status = 'AVAILABLE';
+      await vehicle.save();
+    } else if (vehicle) {
+      vehicle.status = 'AVAILABLE';
+      await vehicle.save();
+    } else {
+      await Vehicle.findByIdAndUpdate(trip.vehicle, { status: 'AVAILABLE' });
+    }
+
+    // Update Driver Status
     await Driver.findByIdAndUpdate(trip.driver, { status: 'AVAILABLE' });
 
     return c.json({ message: 'Trip completed successfully', trip });

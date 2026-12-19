@@ -13,10 +13,9 @@ export const vehicleRoutes = new Hono();
 // Apply auth middleware to all vehicle routes
 vehicleRoutes.use('/*', authMiddleware);
 
-// GET routes (All roles can view, or adjust as per your RBAC matrix)
-// According to matrix: Fleet Manager (Full), Dispatcher (View), Financial (View)
-vehicleRoutes.get('/', requireRole('FLEET_MANAGER', 'DISPATCHER', 'FINANCIAL_ANALYST'), getVehicles);
-vehicleRoutes.get('/:id', requireRole('FLEET_MANAGER', 'DISPATCHER', 'FINANCIAL_ANALYST'), getVehicleById);
+// GET routes (Admin read-only, Fleet Manager full, Dispatcher/Financial view)
+vehicleRoutes.get('/', requireRole('ADMIN', 'FLEET_MANAGER', 'DISPATCHER', 'FINANCIAL_ANALYST'), getVehicles);
+vehicleRoutes.get('/:id', requireRole('ADMIN', 'FLEET_MANAGER', 'DISPATCHER', 'FINANCIAL_ANALYST'), getVehicleById);
 
 // POST, PUT, DELETE (Only Fleet Manager can do this)
 vehicleRoutes.post('/', requireRole('FLEET_MANAGER'), createVehicle);

@@ -36,9 +36,9 @@ const Trips = () => {
   const [selectedTrip, setSelectedTrip] = useState(null);
   const [isProcessing, setIsProcessing] = useState(false);
   const [filters, setFilters] = useState({ status: '', search: '' });
-  const { isDispatcher, isFleetManager, isSafetyOfficer } = useAuth();
+  const { isDispatcher, isFleetManager, isSafetyOfficer, isAdmin } = useAuth();
 
-  const canManage = isDispatcher || isFleetManager;
+  const canManage = isDispatcher || isFleetManager || isAdmin;
   const canView = canManage || isSafetyOfficer;
 
   const fetchTrips = useCallback(async () => {
@@ -113,11 +113,11 @@ const Trips = () => {
     }
   };
 
-  const handleComplete = async () => {
+  const handleComplete = async (completionData) => {
     if (!selectedTrip) return;
     setIsProcessing(true);
     try {
-      await tripAPI.complete(selectedTrip._id);
+      await tripAPI.complete(selectedTrip._id, completionData);
       toast.success('Trip completed successfully!');
       setSelectedTrip(null);
       fetchTrips();

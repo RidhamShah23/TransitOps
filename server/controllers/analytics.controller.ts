@@ -69,25 +69,32 @@ export const getAnalytics = async (c: any) => {
       { $group: { _id: '$vehicle', totalDistance: { $sum: '$plannedDistance' } } }
     ]);
 
+    // 5. Total Revenue per Vehicle (from completed trips)
+    const revenueData = await Trip.aggregate([
+      { $match: { status: 'COMPLETED' } },
+      { $group: { _id: '$vehicle', totalRevenue: { $sum: '$revenue' } } }
+    ]);
+
     // Combine all data per vehicle
     const vehicleStatsMap = new Map();
 
     // Helper to populate map
-    const addToMap = (data, key, value) => {
-      data.forEach(item => {
+    const addToMap = (data: any[], key: string, value: string) => {
+      data.forEach((item: any) => {
         const id = item._id.toString();
         if (!vehicleStatsMap.has(id)) {
-          vehicleStatsMap.set(id, { vehicleId: id, fuelCost: 0, maintCost: 0, expenses: 0, totalDistance: 0, totalLiters: 0 });
+          vehicleStatsMap.set(id, { vehicleId: id, fuelCost: 0, maintCost: 0, expenses: 0, totalDistance: 0, totalLiters: 0, totalRevenue: 0 });
         }
         vehicleStatsMap.get(id)[key] = item[value];
       });
     };
 
     addToMap(fuelData, 'fuelCost', 'totalFuelCost');
-    addToMap(fuelData, 'totalLiters', 'totalLiters'); // Add liters for efficiency
+    addToMap(fuelData, 'totalLiters', 'totalLiters');
     addToMap(maintData, 'maintCost', 'totalMaintCost');
     addToMap(expData, 'expenses', 'totalExpenses');
     addToMap(tripData, 'totalDistance', 'totalDistance');
+    addToMap(revenueData, 'totalRevenue', 'totalRevenue');
 
     // Fetch all vehicles to get Acq Cost, Name, Reg No
     const vehicles = await Vehicle.find().select('regNo name acqCost');
@@ -96,7 +103,7 @@ export const getAnalytics = async (c: any) => {
     let overallOpCost = 0;
 
     for (const v of vehicles) {
-      const stats = vehicleStatsMap.get(v._id.toString()) || { fuelCost: 0, maintCost: 0, expenses: 0, totalDistance: 0, totalLiters: 0 };
+      const stats = vehicleStatsMap.get(v._id.toString()) || { fuelCost: 0, maintCost: 0, expenses: 0, totalDistance: 0, totalLiters: 0, totalRevenue: 0 };
       
       const operationalCost = stats.fuelCost + stats.maintCost + stats.expenses;
       overallOpCost += operationalCost;
@@ -104,10 +111,14 @@ export const getAnalytics = async (c: any) => {
       // Fuel Efficiency = Distance / Fuel (km/L)
       const fuelEfficiency = stats.totalLiters > 0 ? (stats.totalDistance / stats.totalLiters).toFixed(2) : 0;
 
-      // ROI = (Revenue - (Maint + Fuel)) / Acq Cost
-      // Since there is no direct Revenue field in schema, we are assuming Total Expenses as baseline to show logic. 
-      // In real world, Revenue would be tracked. Let's calculate a mock ROI based on cost vs acq cost.
-      const roi = v.acqCost > 0 ? (((stats.expenses + stats.fuelCost) - (stats.maintCost + v.acqCost)) / v.acqCost * 100).toFixed(2) : 0;
+      // ROI = (Revenue - (Maintenance + Fuel)) / Acquisition Cost * 100
+      // Per spec: Vehicle ROI = (Revenue - (Maintenance + Fuel)) / Acquisition Cost
+      const maintPlusFuel = stats.maintCost + stats.fuelCost;
+      const roi = v.acqCost > 0 && stats.totalRevenue > 0 
+        ? ((stats.totalRevenue - maintPlusFuel) / v.acqCost * 100).toFixed(2)
+        : v.acqCost > 0 
+          ? ((-maintPlusFuel) / v.acqCost * 100).toFixed(2)  // Negative ROI if no revenue yet
+          : 0;
 
       analyticsResult.push({
         vehicleId: v._id,
@@ -116,7 +127,8 @@ export const getAnalytics = async (c: any) => {
         fuelEfficiency: parseFloat(String(fuelEfficiency)),
         operationalCost,
         roi: parseFloat(String(roi)),
-        acqCost: v.acqCost
+        acqCost: v.acqCost,
+        totalRevenue: stats.totalRevenue
       });
     }
 

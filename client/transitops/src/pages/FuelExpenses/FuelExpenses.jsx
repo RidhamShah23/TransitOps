@@ -25,6 +25,16 @@ const TABS = [
   { id: 'expenses', label: 'Other Expenses', icon: Receipt },
 ];
 
+// KPI configs use brand colors
+const KPI_CONFIGS = {
+  fuel: [
+    { label: 'Total Fuel Volume', icon: Droplets, colorKey: 'brand' },
+    { label: 'Total Fuel Cost', icon: Fuel, colorKey: 'brand' },
+    { label: 'Avg Fuel Rate', icon: TrendingUp, colorKey: 'info' },
+    { label: 'Other Expenses', icon: IndianRupee, colorKey: 'danger' },
+  ],
+};
+
 const FuelExpenses = () => {
   const [activeTab, setActiveTab] = useState('fuel');
   const [fuelLogs, setFuelLogs] = useState([]);
@@ -35,9 +45,9 @@ const FuelExpenses = () => {
   const [showAddFuelModal, setShowAddFuelModal] = useState(false);
   const [showAddExpenseModal, setShowAddExpenseModal] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const { isFleetManager, isFinancialAnalyst } = useAuth();
+  const { isFleetManager, isFinancialAnalyst, isAdmin } = useAuth();
 
-  const canManage = isFinancialAnalyst || isFleetManager;
+  const canManage = isFinancialAnalyst || isFleetManager || isAdmin;
   const canView = canManage;
 
   const fetchData = useCallback(async () => {
@@ -145,10 +155,10 @@ const FuelExpenses = () => {
   return (
     <div className="space-y-6 animate-fade-in">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-[var(--accent)] tracking-tight">Fuel & Expenses</h1>
-          <p className="mt-1 text-[var(--text-muted)]">
+          <h1 className="text-3xl font-bold text-[var(--text-primary)] tracking-tight">Fuel & Expenses</h1>
+          <p className="mt-1 text-[var(--text-secondary)]">
             Track fuel consumption, tolls, and miscellaneous costs
           </p>
         </div>
@@ -156,7 +166,7 @@ const FuelExpenses = () => {
           <button
             onClick={fetchData}
             disabled={isLoading}
-            className="p-2.5 rounded-xl border border-[var(--card-border)] bg-white hover:bg-[var(--background)] transition-all duration-200 text-[var(--text-muted)] hover:text-[var(--text-main)] shadow-sm"
+            className="btn-ghost"
             title="Refresh"
           >
             <RefreshCw className={`w-5 h-5 ${isLoading ? 'animate-spin' : ''}`} />
@@ -164,7 +174,7 @@ const FuelExpenses = () => {
           {canManage && activeTab === 'fuel' && (
             <button
               onClick={() => setShowAddFuelModal(true)}
-              className="flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-gradient-to-r from-amber-500 to-amber-600 text-white font-semibold shadow-lg shadow-amber-500/20 hover:shadow-xl transition-all duration-200 active:scale-[0.98]"
+              className="btn-primary"
             >
               <Fuel className="w-5 h-5" />
               Add Fuel Log
@@ -173,7 +183,7 @@ const FuelExpenses = () => {
           {canManage && activeTab === 'expenses' && (
             <button
               onClick={() => setShowAddExpenseModal(true)}
-              className="flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-gradient-to-r from-red-500 to-red-600 text-white font-semibold shadow-lg shadow-red-500/20 hover:shadow-xl transition-all duration-200 active:scale-[0.98]"
+              className="btn-primary"
             >
               <Receipt className="w-5 h-5" />
               Add Expense
@@ -187,31 +197,27 @@ const FuelExpenses = () => {
         <StatCard
           label="Total Fuel Volume"
           value={`${totalFuelLiters.toFixed(1)} L`}
-          color="#F59E0B"
           icon={Droplets}
         />
         <StatCard
           label="Total Fuel Cost"
           value={`₹${totalFuelCost.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`}
-          color="#F59E0B"
           icon={Fuel}
         />
         <StatCard
           label="Avg Fuel Rate"
           value={`₹${avgFuelRate.toFixed(2)}/L`}
-          color="#3B82F6"
           icon={TrendingUp}
         />
         <StatCard
           label="Other Expenses"
           value={`₹${totalExpenses.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`}
-          color="#EF4444"
           icon={IndianRupee}
         />
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-1 p-1 rounded-2xl bg-[var(--card-border)]/50 border border-[var(--card-border)] w-fit">
+      <div className="flex gap-1 p-1 rounded-2xl bg-[var(--color-surface-100)] border border-[var(--card-border)] w-fit">
         {TABS.map((tab) => {
           const Icon = tab.icon;
           return (
@@ -220,8 +226,8 @@ const FuelExpenses = () => {
               onClick={() => setActiveTab(tab.id)}
               className={`flex items-center gap-2 px-5 py-2.5 rounded-xl font-medium text-sm transition-all duration-200 ${
                 activeTab === tab.id
-                  ? 'bg-white text-[var(--primary)] shadow-sm'
-                  : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
+                  ? 'bg-white text-[var(--color-brand-700)] shadow-sm'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
               }`}
             >
               <Icon className="w-4 h-4" />
@@ -233,13 +239,13 @@ const FuelExpenses = () => {
 
       {/* Search */}
       <div className="relative flex-1 max-w-xs">
-        <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-[var(--text-muted)]" />
+        <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-[var(--text-tertiary)]" />
         <input
           type="text"
           placeholder={activeTab === 'fuel' ? 'Search by vehicle...' : 'Search vehicle, trip...'}
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          className="w-full pl-11 pr-4 py-2.5 rounded-xl border border-[var(--card-border)] bg-white outline-none focus:border-[var(--accent)] focus:ring-4 focus:ring-[var(--accent-soft)] transition-all duration-200"
+          className="input-base pl-11 pr-4 py-2.5"
         />
       </div>
 

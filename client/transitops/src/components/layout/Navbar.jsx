@@ -38,9 +38,9 @@ const Navbar = () => {
   return (
     <header className="h-18 bg-white/80 backdrop-blur border-b border-[var(--card-border)] flex items-center justify-between px-8 sticky top-0 z-30">
       <div className="flex items-center gap-2">
-        <span className="text-sm text-[var(--text-muted)]">TransitOps</span>
-        <ChevronRight className="w-4 h-4 text-[var(--text-muted)]/50" />
-        <h2 className="text-lg font-semibold text-[var(--text-main)]">{title}</h2>
+        <span className="text-sm font-semibold text-[var(--color-brand-700)]">TransitOps</span>
+        <ChevronRight className="w-4 h-4 text-[var(--text-tertiary)]/50" />
+        <h2 className="text-lg font-semibold text-[var(--text-primary)]">{title}</h2>
       </div>
 
       <div className="flex items-center gap-3">

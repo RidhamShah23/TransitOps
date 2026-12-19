@@ -1,8 +1,17 @@
 import { Wrench, Calendar, Truck, IndianRupee, CheckCircle, XCircle } from 'lucide-react';
 
+// Status config using design system tokens
 const statusConfig = {
-  OPEN: { label: 'Open', color: 'bg-amber-50 text-amber-700', icon: XCircle },
-  CLOSED: { label: 'Closed', color: 'bg-green-50 text-green-700', icon: CheckCircle },
+  OPEN: { 
+    label: 'Open', 
+    color: 'bg-[var(--status-warning)/15] text-[var(--status-warning)] border-[var(--status-warning)/30]', 
+    icon: XCircle 
+  },
+  CLOSED: { 
+    label: 'Closed', 
+    color: 'bg-[var(--status-success)/15] text-[var(--status-success)] border-[var(--status-success)/30]', 
+    icon: CheckCircle 
+  },
 };
 
 const MaintenanceTable = ({ logs, onClose, canManage }) => {
@@ -90,7 +99,7 @@ const MaintenanceTable = ({ logs, onClose, canManage }) => {
                         {log.status === 'OPEN' ? (
                           <button
                             onClick={() => onClose(log._id)}
-                            className="px-3 py-1.5 rounded-xl text-xs font-semibold text-amber-600 bg-amber-50 hover:bg-amber-100 transition-all duration-200 flex items-center gap-1"
+                            className="px-3 py-1.5 rounded-xl text-xs font-semibold text-[var(--status-warning)] bg-[var(--status-warning)/15] hover:bg-[var(--status-warning)/25] transition-all duration-200 flex items-center gap-1"
                           >
                             <CheckCircle className="w-3.5 h-3.5" />
                             Close

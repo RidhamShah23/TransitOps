@@ -1,28 +1,29 @@
-import { X, MapPin, Package, Gauge, Calendar, User, Truck, Send, CheckCircle, XCircle, Loader2 } from 'lucide-react';
+import { useState } from 'react';
+import { X, MapPin, Package, Gauge, Calendar, User, Truck, Send, CheckCircle, XCircle, Loader2, Gauge as GaugeIcon, DollarSign, Fuel } from 'lucide-react';
 
 const statusConfig = {
   DRAFT: {
     label: 'Draft',
-    color: 'bg-amber-50 text-amber-700',
-    dot: 'bg-amber-500',
+    color: 'bg-[var(--status-warning)/15] text-[var(--status-warning)] border-[var(--status-warning)/30]',
+    dot: 'bg-[var(--status-warning)]',
     icon: Package,
   },
   DISPATCHED: {
     label: 'Dispatched',
-    color: 'bg-blue-50 text-blue-700',
-    dot: 'bg-blue-500',
+    color: 'bg-[var(--status-info)/15] text-[var(--status-info)] border-[var(--status-info)/30]',
+    dot: 'bg-[var(--status-info)]',
     icon: Send,
   },
   COMPLETED: {
     label: 'Completed',
-    color: 'bg-green-50 text-green-700',
-    dot: 'bg-[#64748b]',
+    color: 'bg-[var(--status-success)/15] text-[var(--status-success)] border-[var(--status-success)/30]',
+    dot: 'bg-[var(--status-success)]',
     icon: CheckCircle,
   },
   CANCELLED: {
     label: 'Cancelled',
-    color: 'bg-red-50 text-red-700',
-    dot: 'bg-red-500',
+    color: 'bg-[var(--status-danger)/15] text-[var(--status-danger)] border-[var(--status-danger)/30]',
+    dot: 'bg-[var(--status-danger)]',
     icon: XCircle,
   },
 };
@@ -39,6 +40,49 @@ const TripDetailsModal = ({ trip, onClose, onDispatch, onComplete, onCancel, isP
   const isCompleted = trip.status === 'COMPLETED';
   const isCancelled = trip.status === 'CANCELLED';
   const canAct = !isCompleted && !isCancelled;
+
+  // State for complete trip form
+  const [showCompleteForm, setShowCompleteForm] = useState(false);
+  const [completeData, setCompleteData] = useState({
+    finalOdometer: '',
+    fuelConsumed: '',
+    revenue: '',
+  });
+  const [completeErrors, setCompleteErrors] = useState({});
+
+  const validateComplete = () => {
+    const errors = {};
+    const currentOdometer = trip.vehicle?.odometer || 0;
+    
+    if (!completeData.finalOdometer || Number(completeData.finalOdometer) <= 0) {
+      errors.finalOdometer = 'Final odometer is required';
+    } else if (Number(completeData.finalOdometer) < currentOdometer) {
+      errors.finalOdometer = `Final odometer cannot be less than current (${currentOdometer.toLocaleString()} km)`;
+    }
+    
+    if (!completeData.fuelConsumed || Number(completeData.fuelConsumed) <= 0) {
+      errors.fuelConsumed = 'Fuel consumed is required';
+    }
+    
+    if (!completeData.revenue || Number(completeData.revenue) <= 0) {
+      errors.revenue = 'Revenue is required';
+    }
+    
+    setCompleteErrors(errors);
+    return Object.keys(errors).length === 0;
+  };
+
+  const handleCompleteSubmit = async (e) => {
+    e.preventDefault();
+    if (!validateComplete()) return;
+    
+    await onComplete({
+      finalOdometer: Number(completeData.finalOdometer),
+      fuelConsumed: Number(completeData.fuelConsumed),
+      revenue: Number(completeData.revenue),
+    });
+    setShowCompleteForm(false);
+  };
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
@@ -146,8 +190,94 @@ const TripDetailsModal = ({ trip, onClose, onDispatch, onComplete, onCancel, isP
             </div>
           )}
 
+          {/* Complete Trip Form */}
+          {showCompleteForm && (
+            <form onSubmit={handleCompleteSubmit} className="space-y-4 p-4 bg-[var(--background)]/30 rounded-2xl border border-[var(--card-border)]">
+              <h4 className="font-semibold text-[var(--text-main)] flex items-center gap-2">
+                <CheckCircle className="w-5 h-5 text-[var(--status-success)]" />
+                Complete Trip
+              </h4>
+              <p className="text-xs text-[var(--text-muted)]">Enter final trip details</p>
+              
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-semibold text-[var(--text-main)] mb-1.5">Final Odometer (km) *</label>
+                  <div className="relative">
+                    <GaugeIcon className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text-muted)]" />
+                    <input
+                      type="number"
+                      value={completeData.finalOdometer}
+                      onChange={(e) => setCompleteData(prev => ({ ...prev, finalOdometer: e.target.value }))}
+                      min={trip.vehicle?.odometer || 0}
+                      placeholder="e.g., 50000"
+                      className={`w-full pl-10 pr-4 py-3 rounded-xl border-2 outline-none transition-all duration-200 ${
+                        completeErrors.finalOdometer ? 'border-red-400 bg-red-50/50' : 'border-[var(--card-border)] bg-white focus:border-[var(--accent)] focus:ring-4 focus:ring-[var(--accent-soft)]'
+                      }`}
+                    />
+                  </div>
+                  {completeErrors.finalOdometer && <p className="mt-1 text-xs text-red-500">{completeErrors.finalOdometer}</p>}
+                </div>
+                
+                <div>
+                  <label className="block text-sm font-semibold text-[var(--text-main)] mb-1.5">Fuel Consumed (L) *</label>
+                  <div className="relative">
+                    <Fuel className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text-muted)]" />
+                    <input
+                      type="number"
+                      value={completeData.fuelConsumed}
+                      onChange={(e) => setCompleteData(prev => ({ ...prev, fuelConsumed: e.target.value }))}
+                      min="0.1"
+                      step="0.1"
+                      placeholder="e.g., 50"
+                      className={`w-full pl-10 pr-4 py-3 rounded-xl border-2 outline-none transition-all duration-200 ${
+                        completeErrors.fuelConsumed ? 'border-red-400 bg-red-50/50' : 'border-[var(--card-border)] bg-white focus:border-[var(--accent)] focus:ring-4 focus:ring-[var(--accent-soft)]'
+                      }`}
+                    />
+                  </div>
+                  {completeErrors.fuelConsumed && <p className="mt-1 text-xs text-red-500">{completeErrors.fuelConsumed}</p>}
+                </div>
+                
+                <div className="col-span-2">
+                  <label className="block text-sm font-semibold text-[var(--text-main)] mb-1.5">Revenue (₹) *</label>
+                  <div className="relative">
+                    <DollarSign className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text-muted)]" />
+                    <input
+                      type="number"
+                      value={completeData.revenue}
+                      onChange={(e) => setCompleteData(prev => ({ ...prev, revenue: e.target.value }))}
+                      min="1"
+                      placeholder="e.g., 25000"
+                      className={`w-full pl-10 pr-4 py-3 rounded-xl border-2 outline-none transition-all duration-200 ${
+                        completeErrors.revenue ? 'border-red-400 bg-red-50/50' : 'border-[var(--card-border)] bg-white focus:border-[var(--accent)] focus:ring-4 focus:ring-[var(--accent-soft)]'
+                      }`}
+                    />
+                  </div>
+                  {completeErrors.revenue && <p className="mt-1 text-xs text-red-500">{completeErrors.revenue}</p>}
+                </div>
+              </div>
+              
+              <div className="flex gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowCompleteForm(false)}
+                  className="flex-1 py-3 px-6 rounded-xl border-2 border-[var(--card-border)] font-semibold text-[var(--text-muted)] hover:bg-[var(--background)] transition-all duration-200"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isProcessing}
+                  className="flex-1 py-3 px-6 rounded-xl bg-gradient-to-r from-[var(--primary)] to-[var(--primary)]/90 text-white font-semibold shadow-lg shadow-[var(--primary)]/20 hover:shadow-xl transition-all duration-200 disabled:opacity-50 flex items-center justify-center gap-2"
+                >
+                  {isProcessing ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle className="w-4 h-4" />}
+                  {isProcessing ? 'Completing...' : 'Complete Trip'}
+                </button>
+              </div>
+            </form>
+          )}
+
           {/* Action Buttons */}
-          {canAct && (
+          {canAct && !showCompleteForm && (
             <div className="flex gap-3 pt-2 border-t border-[var(--card-border)]">
               {isDraft && (
                 <button
@@ -165,7 +295,7 @@ const TripDetailsModal = ({ trip, onClose, onDispatch, onComplete, onCancel, isP
               )}
               {isDispatched && (
                 <button
-                  onClick={onComplete}
+                  onClick={() => setShowCompleteForm(true)}
                   disabled={isProcessing}
                   className="flex-1 py-3 px-6 rounded-xl bg-gradient-to-r from-[var(--primary)] to-[var(--primary)]/90 text-white font-semibold shadow-lg shadow-[var(--primary)]/20 hover:shadow-xl transition-all duration-200 disabled:opacity-50 flex items-center justify-center gap-2"
                 >

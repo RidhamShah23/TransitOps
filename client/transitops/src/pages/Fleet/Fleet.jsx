@@ -25,9 +25,9 @@ const Fleet = () => {
   const [showAddModal, setShowAddModal] = useState(false);
   const [editingVehicle, setEditingVehicle] = useState(null);
   const [filters, setFilters] = useState({ status: '', type: '', search: '' });
-  const { isFleetManager } = useAuth();
+  const { isFleetManager, isAdmin } = useAuth();
 
-  const canManage = isFleetManager;
+  const canManage = isFleetManager || isAdmin;
 
   const fetchVehicles = useCallback(async () => {
     setIsLoading(true);
@@ -113,10 +113,10 @@ const Fleet = () => {
   return (
     <div className="space-y-6 animate-fade-in">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-[var(--text-main)] tracking-tight">Vehicle Registry</h1>
-          <p className="mt-1 text-[var(--text-muted)]">
+          <h1 className="text-3xl font-bold text-[var(--text-primary)] tracking-tight">Vehicle Registry</h1>
+          <p className="mt-1 text-[var(--text-secondary)]">
             Manage all fleet vehicles from one place
           </p>
         </div>
@@ -124,7 +124,7 @@ const Fleet = () => {
           <button
             onClick={fetchVehicles}
             disabled={isLoading}
-            className="p-2.5 rounded-xl border border-[var(--card-border)] bg-white hover:bg-[var(--background)] transition-all duration-200 text-[var(--text-muted)] hover:text-[var(--text-main)] shadow-sm"
+            className="btn-ghost"
             title="Refresh"
           >
             <RefreshCw className={`w-5 h-5 ${isLoading ? 'animate-spin' : ''}`} />
@@ -132,7 +132,7 @@ const Fleet = () => {
           {canManage && (
             <button
               onClick={() => setShowAddModal(true)}
-              className="flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-gradient-to-r from-[var(--primary)] to-[var(--primary)]/90 text-white font-semibold shadow-lg shadow-[var(--primary)]/20 hover:shadow-xl transition-all duration-200 active:scale-[0.98]"
+              className="btn-primary"
             >
               <Plus className="w-5 h-5" />
               Add Vehicle
@@ -143,11 +143,11 @@ const Fleet = () => {
 
       {/* Stats Cards */}
       <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-        <StatCard icon={Truck} label="Total Vehicles" value={stats.total} color="#64748b" />
-        <StatCard icon={Activity} label="Active" value={stats.active} color="#3b82f6" />
-        <StatCard icon={TrendingUp} label="Available" value={stats.available} color="#10b981" />
-        <StatCard icon={Wrench} label="In Shop" value={stats.inShop} color="#f59e0b" />
-        <StatCard icon={AlertTriangle} label="Retired" value={stats.retired} color="#6b7280" />
+        <StatCard icon={Truck} label="Total Vehicles" value={stats.total} />
+        <StatCard icon={Activity} label="Active" value={stats.active} />
+        <StatCard icon={TrendingUp} label="Available" value={stats.available} />
+        <StatCard icon={Wrench} label="In Shop" value={stats.inShop} />
+        <StatCard icon={AlertTriangle} label="Retired" value={stats.retired} />
       </div>
 
       {/* Filters */}

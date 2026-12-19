@@ -12,10 +12,10 @@ export const expenseRoutes = new Hono();
 // Apply auth middleware
 expenseRoutes.use('/*', authMiddleware);
 
-// FUEL LOGS ROUTES
-expenseRoutes.get('/fuel', requireRole('FINANCIAL_ANALYST', 'FLEET_MANAGER'), getFuelLogs);
+// FUEL LOGS ROUTES (Admin read-only)
+expenseRoutes.get('/fuel', requireRole('ADMIN', 'FINANCIAL_ANALYST', 'FLEET_MANAGER'), getFuelLogs);
 expenseRoutes.post('/fuel', requireRole('FINANCIAL_ANALYST', 'FLEET_MANAGER'), addFuelLog);
 
-// OTHER EXPENSES ROUTES
-expenseRoutes.get('/', requireRole('FINANCIAL_ANALYST', 'FLEET_MANAGER'), getExpenses);
+// OTHER EXPENSES ROUTES (Admin read-only)
+expenseRoutes.get('/', requireRole('ADMIN', 'FINANCIAL_ANALYST', 'FLEET_MANAGER'), getExpenses);
 expenseRoutes.post('/', requireRole('FINANCIAL_ANALYST', 'FLEET_MANAGER'), addExpense);

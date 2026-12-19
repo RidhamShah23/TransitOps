@@ -53,7 +53,7 @@ export const tripAPI = {
   getById: (id) => api.get(`/trips/${id}`),
   create: (data) => api.post('/trips', data),
   dispatch: (id) => api.post(`/trips/${id}/dispatch`),
-  complete: (id) => api.post(`/trips/${id}/complete`),
+  complete: (id, data) => api.post(`/trips/${id}/complete`, data),
   cancel: (id) => api.post(`/trips/${id}/cancel`),
 };
 
@@ -86,6 +86,16 @@ export const analyticsAPI = {
   getMonthlyFuel: () => api.get('/analytics/monthly-fuel'),
   getDriverStatus: () => api.get('/analytics/driver-status'),
   getExpenseBreakdown: () => api.get('/analytics/expense-breakdown'),
+};
+
+export const adminAPI = {
+  getStats: () => api.get('/admin/stats'),
+  getUsers: () => api.get('/admin/users'),
+  getUserById: (id) => api.get(`/admin/users/${id}`),
+  approveUser: (id) => api.post(`/admin/users/${id}/approve`),
+  rejectUser: (id) => api.post(`/admin/users/${id}/reject`),
+  deleteUser: (id) => api.delete(`/admin/users/${id}`),
+  updateUser: (id, data) => api.put(`/admin/users/${id}`, data),
 };
 
 export const apiClient = api;

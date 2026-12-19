@@ -55,6 +55,18 @@ const AddTripModal = ({ onClose, onSave }) => {
     if (!formData.plannedDistance || Number(formData.plannedDistance) <= 0) {
       newErrors.plannedDistance = 'Enter valid distance';
     }
+    
+    // Business rule: Cargo weight must not exceed vehicle capacity
+    if (selectedVehicle && Number(formData.cargoWeight) > selectedVehicle.capacity) {
+      newErrors.cargoWeight = `Cargo weight (${formData.cargoWeight}kg) exceeds vehicle capacity (${selectedVehicle.capacity}kg)`;
+    }
+    
+    // Business rule: Driver license must not be expired
+    const selectedDriver = drivers.find((d) => d._id === formData.driver);
+    if (selectedDriver && new Date(selectedDriver.expiry) < new Date()) {
+      newErrors.driver = 'Selected driver has an expired license';
+    }
+    
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };

@@ -1,7 +1,8 @@
 import mongoose, { Document, Schema, model } from 'mongoose';
 
 // --- ENUMS ---
-export const ROLES = ['FLEET_MANAGER', 'DISPATCHER', 'SAFETY_OFFICER', 'FINANCIAL_ANALYST'] as const;
+export const ROLES = ['ADMIN', 'FLEET_MANAGER', 'DISPATCHER', 'SAFETY_OFFICER', 'FINANCIAL_ANALYST'] as const;
+export const APPROVAL_STATUS = ['PENDING', 'APPROVED', 'REJECTED'] as const;
 export const VEHICLE_STATUS = ['AVAILABLE', 'ON_TRIP', 'IN_SHOP', 'RETIRED'] as const;
 export const DRIVER_STATUS = ['AVAILABLE', 'ON_TRIP', 'OFF_DUTY', 'SUSPENDED'] as const;
 export const TRIP_STATUS = ['DRAFT', 'DISPATCHED', 'COMPLETED', 'CANCELLED'] as const;
@@ -12,6 +13,7 @@ export interface IUser extends Document {
   email: string;
   password: string;
   role: typeof ROLES[number];
+  approvalStatus: typeof APPROVAL_STATUS[number];
 }
 
 export interface IVehicle extends Document {
@@ -43,6 +45,9 @@ export interface ITrip extends Document {
   driver: mongoose.Types.ObjectId;
   cargoWeight: number;
   plannedDistance: number;
+  finalOdometer?: number;
+  fuelConsumed?: number;
+  revenue?: number;
   status: typeof TRIP_STATUS[number];
 }
 
@@ -76,7 +81,8 @@ const userSchema = new Schema<IUser>({
   name: { type: String, required: true },
   email: { type: String, required: true, unique: true },
   password: { type: String, required: true },
-  role: { type: String, enum: ROLES, required: true }
+  role: { type: String, enum: ROLES, required: true },
+  approvalStatus: { type: String, enum: APPROVAL_STATUS, default: 'PENDING' }
 }, { timestamps: true });
 
 const vehicleSchema = new Schema<IVehicle>({
@@ -108,6 +114,9 @@ const tripSchema = new Schema<ITrip>({
   driver: { type: Schema.Types.ObjectId, ref: 'Driver', required: true },
   cargoWeight: { type: Number, required: true },
   plannedDistance: { type: Number, required: true },
+  finalOdometer: { type: Number },
+  fuelConsumed: { type: Number },
+  revenue: { type: Number },
   status: { type: String, enum: TRIP_STATUS, default: 'DRAFT' }
 }, { timestamps: true });
 

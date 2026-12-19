@@ -6,6 +6,7 @@ import { LayoutDashboard, Navigation, ShieldCheck, BarChart3 } from 'lucide-reac
 const AuthContext = createContext(null);
 
 export const ROLES = {
+  ADMIN: 'ADMIN',
   FLEET_MANAGER: 'FLEET_MANAGER',
   DISPATCHER: 'DISPATCHER',
   SAFETY_OFFICER: 'SAFETY_OFFICER',
@@ -13,6 +14,7 @@ export const ROLES = {
 };
 
 export const ROLE_LABELS = {
+  ADMIN: 'Administrator',
   FLEET_MANAGER: 'Fleet Manager',
   DISPATCHER: 'Dispatcher',
   SAFETY_OFFICER: 'Safety Officer',
@@ -20,6 +22,7 @@ export const ROLE_LABELS = {
 };
 
 export const ROLE_DESCRIPTIONS = {
+  ADMIN: 'System administration - user management, approvals, read-only operational oversight',
   FLEET_MANAGER: 'Full fleet oversight - vehicles, drivers, trips, maintenance, and analytics',
   DISPATCHER: 'Trip dispatching, driver assignment, vehicle allocation, and route management',
   SAFETY_OFFICER: 'Safety compliance, incident reporting, driver safety monitoring, and audits',
@@ -27,6 +30,7 @@ export const ROLE_DESCRIPTIONS = {
 };
 
 export const ROLE_ICONS = {
+  ADMIN: LayoutDashboard,
   FLEET_MANAGER: LayoutDashboard,
   DISPATCHER: Navigation,
   SAFETY_OFFICER: ShieldCheck,
@@ -34,6 +38,7 @@ export const ROLE_ICONS = {
 };
 
 export const ROLE_PERMISSIONS = {
+  ADMIN: ['users', 'dashboard', 'vehicles', 'drivers', 'trips', 'maintenance', 'fuel', 'expenses', 'analytics', 'reports', 'settings'],
   FLEET_MANAGER: ['vehicles', 'drivers', 'trips', 'maintenance', 'fuel', 'expenses', 'analytics', 'reports', 'settings', 'users'],
   DISPATCHER: ['trips', 'vehicles', 'drivers', 'routes', 'dispatch'],
   SAFETY_OFFICER: ['drivers', 'trips', 'incidents', 'safety', 'audits', 'compliance'],
@@ -99,7 +104,8 @@ export const AuthProvider = ({ children }) => {
     try {
       const response = await authAPI.signup({ name, email, password, role });
       const { user } = response.data;
-      return { success: true, user };
+      // Don't auto-login or store token - user needs approval first
+      return { success: true, user, message: response.data.message };
     } catch (err) {
       const message = err.response?.data?.error || 'Signup failed. Please try again.';
       setError(message);
@@ -132,6 +138,7 @@ export const AuthProvider = ({ children }) => {
     return permissions.includes(permission);
   }, [user]);
 
+  const isAdmin = user?.role === ROLES.ADMIN;
   const isFleetManager = user?.role === ROLES.FLEET_MANAGER;
   const isDispatcher = user?.role === ROLES.DISPATCHER;
   const isSafetyOfficer = user?.role === ROLES.SAFETY_OFFICER;
@@ -148,6 +155,7 @@ export const AuthProvider = ({ children }) => {
     hasRole,
     hasAnyRole,
     hasPermission,
+    isAdmin,
     isFleetManager,
     isDispatcher,
     isSafetyOfficer,

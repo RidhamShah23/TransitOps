@@ -35,14 +35,30 @@ async function seed() {
 
   // ---- SEED USERS ----
   console.log('👤 Seeding Users...');
+  
+  // Static admin account (always created/updated)
+  const adminPassword = await bcrypt.hash('12348765', 10);
+  const adminUser = await User.findOneAndUpdate(
+    { email: 'dhruvi@gmail.com' },
+    { 
+      name: 'Soni Dhruvi', 
+      email: 'dhruvi@gmail.com', 
+      password: adminPassword, 
+      role: 'ADMIN', 
+      approvalStatus: 'APPROVED' 
+    },
+    { upsert: true, new: true, setDefaultsOnInsert: true }
+  );
+  console.log('   📧 Static Admin: dhruvi@gmail.com / 12348765 (Admin)');
+
   const hashedPassword = await bcrypt.hash('password123', 10);
   const users = await User.insertMany([
-    { name: 'Raven Kapoor',      email: 'admin@transitops.com',    password: hashedPassword, role: 'FLEET_MANAGER' },
-    { name: 'Arjun Mehta',       email: 'dispatcher@transitops.com', password: hashedPassword, role: 'DISPATCHER' },
-    { name: 'Priya Sharma',      email: 'safety@transitops.com',    password: hashedPassword, role: 'SAFETY_OFFICER' },
-    { name: 'Vikram Joshi',      email: 'finance@transitops.com',   password: hashedPassword, role: 'FINANCIAL_ANALYST' },
+    { name: 'Raven Kapoor',      email: 'admin@transitops.com',    password: hashedPassword, role: 'FLEET_MANAGER', approvalStatus: 'APPROVED' },
+    { name: 'Arjun Mehta',       email: 'dispatcher@transitops.com', password: hashedPassword, role: 'DISPATCHER', approvalStatus: 'APPROVED' },
+    { name: 'Priya Sharma',      email: 'safety@transitops.com',    password: hashedPassword, role: 'SAFETY_OFFICER', approvalStatus: 'APPROVED' },
+    { name: 'Vikram Joshi',      email: 'finance@transitops.com',   password: hashedPassword, role: 'FINANCIAL_ANALYST', approvalStatus: 'APPROVED' },
   ]);
-  console.log(`   Created ${users.length} users`);
+  console.log(`   Created ${users.length} operational users`);
   console.log('   📧 Login: admin@transitops.com / password123 (Fleet Manager)');
   console.log('   📧 Login: dispatcher@transitops.com / password123 (Dispatcher)');
   console.log('   📧 Login: safety@transitops.com / password123 (Safety Officer)');
