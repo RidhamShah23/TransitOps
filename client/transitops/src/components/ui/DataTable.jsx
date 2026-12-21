@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { useState, useMemo } from 'react';
 import { ChevronUp, ChevronDown, ChevronsUpDown, Inbox } from 'lucide-react';
 import Skeleton from './Skeleton';
 import EmptyState from './EmptyState';
@@ -48,14 +48,6 @@ const DataTable = ({
 }) => {
   const [sort, setSort] = useState(initialSort || null);
   const [visibleCount, setVisibleCount] = useState(pageSize);
-  const prevDataLength = useRef(data.length);
-
-  // Reset the visible count only when the underlying data shrinks.
-  useEffect(() => {
-    if (visibleCount > data.length) {
-      setVisibleCount(data.length > 0 ? pageSize : 0);
-    }
-  }, [data.length, visibleCount, pageSize]);
 
   const sortedData = useMemo(() => {
     if (!sort) return data;
@@ -74,7 +66,7 @@ const DataTable = ({
     return sorted;
   }, [data, sort, columns, rowKey]);
 
-  const visibleData = sortedData.slice(0, visibleCount);
+  const visibleData = sortedData.slice(0, Math.min(visibleCount, sortedData.length));
 
   const cycleSort = (key) => {
     setSort((prev) => {

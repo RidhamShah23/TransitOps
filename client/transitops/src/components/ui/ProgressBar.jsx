@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 const TONE_GRADIENTS = {
   brand: ['#16a34a', '#15803d'],
@@ -16,7 +16,6 @@ const getThresholdClass = (value) => {
 
 const ProgressBar = ({ value = 0, tone, height = 'md', showValue = false, label = null, threshold = true }) => {
   const [animated, setAnimated] = useState(false);
-  const rafRef = useRef(null);
 
   useEffect(() => {
     const raf = requestAnimationFrame(() => setAnimated(true));

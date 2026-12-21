@@ -23,6 +23,7 @@ const STATUS_CONFIG = {
   REJECTED: { label: 'Rejected', tone: 'danger' },
   // Safety
   Good: { label: 'Good', tone: 'success' },
+  Average: { label: 'Average', tone: 'warning' },
   Fair: { label: 'Fair', tone: 'warning' },
   Poor: { label: 'Poor', tone: 'danger' },
 };

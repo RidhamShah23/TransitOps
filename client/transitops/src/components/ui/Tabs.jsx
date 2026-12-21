@@ -1,4 +1,4 @@
-import React from 'react';
+
 
 const Tabs = ({ tabs, active, onChange }) => (
   <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-[var(--color-surface-100)]">

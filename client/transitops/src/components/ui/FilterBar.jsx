@@ -1,4 +1,4 @@
-import React from 'react';
+
 
 const FilterBar = ({ activeFilters = [], onClear }) => {
   if (activeFilters.length === 0) return null;

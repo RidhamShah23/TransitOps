@@ -1,4 +1,4 @@
-import React from 'react';
+
 import ProgressBar from './ProgressBar';
 
 const TONES = {
@@ -9,7 +9,7 @@ const TONES = {
   neutral: { iconBg: 'bg-[var(--status-neutral-soft)]', iconColor: 'text-[var(--status-neutral)]' },
 };
 
-const StatCard = ({ label, value, icon: Icon, tone = 'brand', hint, subtext, trend, progress, onClick, index = 0 }) => {
+const StatCard = ({ label, value, icon: Icon, tone = 'brand', hint, trend, progress, onClick, index = 0 }) => {
   const toneStyles = TONES[tone] || TONES.brand;
   const isButton = typeof onClick === 'function';
   return (
