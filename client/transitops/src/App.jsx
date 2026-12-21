@@ -1,7 +1,7 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { Toaster } from 'sonner';
 import { AuthProvider } from './context/AuthContext';
-import { ProtectedRoute, AuthLayout, adminRoutes, fleetManagerRoutes, dispatcherRoutes, safetyOfficerRoutes, financialAnalystRoutes, operationalRoutes, operationalViewRoutes, allAuthenticatedRoutes } from './components/Auth';
+import { ProtectedRoute, AuthLayout, adminRoutes, fleetManagerRoutes, dispatcherRoutes, safetyOfficerRoutes, financialAnalystRoutes, operationalRoutes, operationalViewRoutes, financialOperationalRoutes, allAuthenticatedRoutes } from './components/Auth';
 
 import MainLayout from './layouts/MainLayout';
 import Dashboard from './pages/Dashboard/dashboard';
@@ -51,12 +51,12 @@ function AppRoutes() {
       </Route>
 
       {/* Fuel & Expenses - Admin + Fleet Manager + Financial Analyst */}
-      <Route element={<ProtectedRoute allowedRoles={operationalRoutes}><MainLayout /></ProtectedRoute>}>
+      <Route element={<ProtectedRoute allowedRoles={financialOperationalRoutes}><MainLayout /></ProtectedRoute>}>
         <Route path="/fuel" element={<FuelExpenses />} />
       </Route>
 
       {/* Analytics - Admin + Fleet Manager + Financial Analyst */}
-      <Route element={<ProtectedRoute allowedRoles={operationalRoutes}><MainLayout /></ProtectedRoute>}>
+      <Route element={<ProtectedRoute allowedRoles={financialOperationalRoutes}><MainLayout /></ProtectedRoute>}>
         <Route path="/analytics" element={<Analytics />} />
       </Route>
 

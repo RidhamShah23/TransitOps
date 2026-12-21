@@ -22,7 +22,7 @@ export const ROLE_LABELS = {
 };
 
 export const ROLE_DESCRIPTIONS = {
-  ADMIN: 'System administration - user management, approvals, read-only operational oversight',
+  ADMIN: 'Full system access: users, approvals and all operations',
   FLEET_MANAGER: 'Full fleet oversight - vehicles, drivers, trips, maintenance, and analytics',
   DISPATCHER: 'Trip dispatching, driver assignment, vehicle allocation, and route management',
   SAFETY_OFFICER: 'Safety compliance, incident reporting, driver safety monitoring, and audits',
@@ -38,11 +38,11 @@ export const ROLE_ICONS = {
 };
 
 export const ROLE_PERMISSIONS = {
-  ADMIN: ['users', 'dashboard', 'vehicles', 'drivers', 'trips', 'maintenance', 'fuel', 'expenses', 'analytics', 'reports', 'settings'],
-  FLEET_MANAGER: ['vehicles', 'drivers', 'trips', 'maintenance', 'fuel', 'expenses', 'analytics', 'reports', 'settings', 'users'],
-  DISPATCHER: ['trips', 'vehicles', 'drivers', 'routes', 'dispatch'],
-  SAFETY_OFFICER: ['drivers', 'trips', 'incidents', 'safety', 'audits', 'compliance'],
-  FINANCIAL_ANALYST: ['expenses', 'fuel', 'analytics', 'reports', 'budgets', 'costs'],
+  ADMIN: ['dashboard', 'vehicles', 'drivers', 'trips', 'maintenance', 'fuel', 'expenses', 'analytics', 'users', 'settings'],
+  FLEET_MANAGER: ['dashboard', 'vehicles', 'drivers', 'trips', 'maintenance', 'fuel', 'expenses', 'analytics', 'settings'],
+  DISPATCHER: ['dashboard', 'drivers', 'trips', 'settings'],
+  SAFETY_OFFICER: ['dashboard', 'drivers', 'trips', 'settings'],
+  FINANCIAL_ANALYST: ['dashboard', 'fuel', 'expenses', 'analytics', 'settings'],
 };
 
 export const AuthProvider = ({ children }) => {

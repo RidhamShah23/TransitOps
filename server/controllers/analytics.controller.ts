@@ -1,10 +1,43 @@
 import { Vehicle, Driver, Trip, FuelLog, Maintenance, Expense } from '../models/models';
 
+const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+// Build a vehicle filter from optional type/status/region query params.
+// type/region are matched case-insensitively (exact value).
+const buildVehicleFilter = (q: Record<string, any>) => {
+  const filter: any = {};
+  if (q.type) filter.type = { $regex: new RegExp(`^${escapeRegex(String(q.type))}$`, 'i') };
+  if (q.status) filter.status = q.status;
+  if (q.region) filter.region = { $regex: new RegExp(`^${escapeRegex(String(q.region))}$`, 'i') };
+  return filter;
+};
+
+// Resolve the set of vehicle ids matching the filters (null = no filter).
+const resolveVehicleIds = async (q: Record<string, any>): Promise<any[] | null> => {
+  const filter = buildVehicleFilter(q);
+  if (Object.keys(filter).length === 0) return null;
+  const vehicles = await Vehicle.find(filter).select('_id');
+  return vehicles.map((v: any) => v._id);
+};
+
 // ==========================================
 // DASHBOARD KPIs
 // ==========================================
 export const getDashboardKPIs = async (c: any) => {
   try {
+    const q: Record<string, any> = {};
+    c.req.query().forEach((v: any, k: string) => { if (v !== undefined) q[k] = v; });
+
+    // Optional vehicle filters (type/status/region) apply to vehicle KPIs
+    // and to the trip KPIs (trips are then filtered to those vehicles).
+    const vehicleFilter = buildVehicleFilter(q);
+    let vehicleIds: any[] | null = null;
+    if (Object.keys(vehicleFilter).length > 0) {
+      const vehicles = await Vehicle.find(vehicleFilter).select('_id');
+      vehicleIds = vehicles.map((v: any) => v._id);
+    }
+    const tripFilter = vehicleIds ? { vehicle: { $in: vehicleIds } } : {};
+
     const [
       totalVehicles,
       activeVehicles,
@@ -14,18 +47,18 @@ export const getDashboardKPIs = async (c: any) => {
       pendingTrips,
       driversOnDuty
     ] = await Promise.all([
-      Vehicle.countDocuments(),
-      Vehicle.countDocuments({ status: 'ON_TRIP' }),
-      Vehicle.countDocuments({ status: 'AVAILABLE' }),
-      Vehicle.countDocuments({ status: 'IN_SHOP' }),
-      Trip.countDocuments({ status: 'DISPATCHED' }),
-      Trip.countDocuments({ status: 'DRAFT' }),
+      Vehicle.countDocuments(vehicleFilter),
+      Vehicle.countDocuments({ ...vehicleFilter, status: 'ON_TRIP' }),
+      Vehicle.countDocuments({ ...vehicleFilter, status: 'AVAILABLE' }),
+      Vehicle.countDocuments({ ...vehicleFilter, status: 'IN_SHOP' }),
+      Trip.countDocuments({ status: 'DISPATCHED', ...tripFilter }),
+      Trip.countDocuments({ status: 'DRAFT', ...tripFilter }),
       Driver.countDocuments({ status: 'ON_TRIP' })
     ]);
 
     // Fleet Utilization (%) = (Active Vehicles / Total Vehicles) * 100
-    const fleetUtilization = totalVehicles > 0 
-      ? Math.round((activeVehicles / totalVehicles) * 100) 
+    const fleetUtilization = totalVehicles > 0
+      ? Math.round((activeVehicles / totalVehicles) * 100)
       : 0;
 
     return c.json({
@@ -75,6 +108,12 @@ export const getAnalytics = async (c: any) => {
       { $group: { _id: '$vehicle', totalRevenue: { $sum: '$revenue' } } }
     ]);
 
+    // 6. Completed trips count per vehicle
+    const tripCountData = await Trip.aggregate([
+      { $match: { status: 'COMPLETED' } },
+      { $group: { _id: '$vehicle', count: { $sum: 1 } } }
+    ]);
+
     // Combine all data per vehicle
     const vehicleStatsMap = new Map();
 
@@ -96,39 +135,65 @@ export const getAnalytics = async (c: any) => {
     addToMap(tripData, 'totalDistance', 'totalDistance');
     addToMap(revenueData, 'totalRevenue', 'totalRevenue');
 
-    // Fetch all vehicles to get Acq Cost, Name, Reg No
-    const vehicles = await Vehicle.find().select('regNo name acqCost');
-    
+    // Map of completed-trip counts per vehicle
+    const tripCountMap = new Map();
+    tripCountData.forEach((item: any) => tripCountMap.set(item._id.toString(), item.count));
+
+    // Double-count investigation: an Expense may reference a Maintenance
+    // record. The maintenance cost is already counted via the Maintenance
+    // aggregation, so maintenance costs referenced by an Expense are
+    // subtracted from the vehicle's operational cost (counted once).
+    const expenseMaintIds = await Expense.distinct('maintenance', { maintenance: { $exists: true } });
+    const dedupeByVehicle = new Map<string, number>();
+    if (expenseMaintIds.length > 0) {
+      const maintDocs = await Maintenance.find({ _id: { $in: expenseMaintIds } }).select('vehicle cost');
+      for (const m of maintDocs) {
+        const vid = (m as any).vehicle.toString();
+        dedupeByVehicle.set(vid, (dedupeByVehicle.get(vid) || 0) + ((m as any).cost || 0));
+      }
+    }
+
+    // Fetch all vehicles to get Acq Cost, Name, Reg No, Type, Region, Status
+    const vehicles = await Vehicle.find().select('regNo name acqCost type region status');
+
     const analyticsResult = [];
     let overallOpCost = 0;
 
     for (const v of vehicles) {
       const stats = vehicleStatsMap.get(v._id.toString()) || { fuelCost: 0, maintCost: 0, expenses: 0, totalDistance: 0, totalLiters: 0, totalRevenue: 0 };
-      
-      const operationalCost = stats.fuelCost + stats.maintCost + stats.expenses;
+
+      // Subtract maintenance costs that are referenced by an Expense
+      const dedupe = dedupeByVehicle.get(v._id.toString()) || 0;
+      const effectiveMaintCost = Math.max(0, (stats.maintCost || 0) - dedupe);
+
+      const operationalCost = stats.fuelCost + effectiveMaintCost + stats.expenses;
       overallOpCost += operationalCost;
 
       // Fuel Efficiency = Distance / Fuel (km/L)
       const fuelEfficiency = stats.totalLiters > 0 ? (stats.totalDistance / stats.totalLiters).toFixed(2) : 0;
 
-      // ROI = (Revenue - (Maintenance + Fuel)) / Acquisition Cost * 100
+      // ROI = (Revenue - (Maintenance + Fuel)) / Acquisition Cost
       // Per spec: Vehicle ROI = (Revenue - (Maintenance + Fuel)) / Acquisition Cost
-      const maintPlusFuel = stats.maintCost + stats.fuelCost;
-      const roi = v.acqCost > 0 && stats.totalRevenue > 0 
+      const maintPlusFuel = effectiveMaintCost + stats.fuelCost;
+      const roi = v.acqCost > 0 && stats.totalRevenue > 0
         ? ((stats.totalRevenue - maintPlusFuel) / v.acqCost * 100).toFixed(2)
-        : v.acqCost > 0 
-          ? ((-maintPlusFuel) / v.acqCost * 100).toFixed(2)  // Negative ROI if no revenue yet
+        : v.acqCost > 0
+          ? ((-maintPlusFuel) / v.acqCost * 100).toFixed(2) // Negative ROI if no revenue yet
           : 0;
 
       analyticsResult.push({
         vehicleId: v._id,
         regNo: v.regNo,
         name: v.name,
+        type: v.type,
+        region: v.region,
+        status: v.status,
         fuelEfficiency: parseFloat(String(fuelEfficiency)),
         operationalCost,
         roi: parseFloat(String(roi)),
         acqCost: v.acqCost,
-        totalRevenue: stats.totalRevenue
+        totalRevenue: stats.totalRevenue,
+        tripsCompleted: tripCountMap.get(v._id.toString()) || 0
       });
     }
 
@@ -150,7 +215,12 @@ export const getAnalytics = async (c: any) => {
 // ==========================================
 export const getVehicleStatusDistribution = async (c: any) => {
   try {
+    const q: Record<string, any> = {};
+    c.req.query().forEach((v: any, k: string) => { if (v !== undefined) q[k] = v; });
+    const vehicleIds = await resolveVehicleIds(q);
+    const filter = vehicleIds ? { vehicle: { $in: vehicleIds } } : {};
     const distribution = await Vehicle.aggregate([
+      { $match: filter },
       { $group: { _id: '$status', count: { $sum: 1 } } }
     ]);
     return c.json(distribution);
@@ -164,9 +234,16 @@ export const getVehicleStatusDistribution = async (c: any) => {
 // ==========================================
 export const getTripStatusDistribution = async (c: any) => {
   try {
-    const distribution = await Trip.aggregate([
-      { $group: { _id: '$status', count: { $sum: 1 } } }
-    ]);
+    const q: Record<string, any> = {};
+    c.req.query().forEach((v: any, k: string) => { if (v !== undefined) q[k] = v; });
+    const vehicleIds = await resolveVehicleIds(q);
+    const tripQuery = vehicleIds ? { vehicle: { $in: vehicleIds } } : {};
+    const trips = await Trip.find(tripQuery).select('status');
+    const counts: Record<string, number> = {};
+    for (const t of trips) {
+      counts[t.status] = (counts[t.status] || 0) + 1;
+    }
+    const distribution = Object.entries(counts).map(([status, count]) => ({ _id: status, count }));
     return c.json(distribution);
   } catch (error: any) {
     return c.json({ error: error.message }, 500);
@@ -211,6 +288,39 @@ export const getDriverStatusDistribution = async (c: any) => {
       { $group: { _id: '$status', count: { $sum: 1 } } }
     ]);
     return c.json(distribution);
+  } catch (error: any) {
+    return c.json({ error: error.message }, 500);
+  }
+};
+
+// ==========================================
+// DRIVER ANALYTICS (per driver: trips, completion, distance, revenue)
+// ==========================================
+export const getDriverAnalytics = async (c: any) => {
+  try {
+    const drivers = await Driver.find();
+    const trips = await Trip.find();
+    const result = drivers.map((d: any) => {
+      const driverId = d._id.toString();
+      const driverTrips = trips.filter((t: any) => t.driver && t.driver.toString() === driverId);
+      const completed = driverTrips.filter((t: any) => t.status === 'COMPLETED');
+      const totalDistance = completed.reduce((sum: number, t: any) => sum + (t.plannedDistance || 0), 0);
+      const totalRevenue = completed.reduce((sum: number, t: any) => sum + (t.revenue || 0), 0);
+      return {
+        driverId,
+        name: d.name,
+        licenseNo: d.licenseNo,
+        status: d.status,
+        safetyStatus: d.safetyStatus,
+        licenseExpiry: d.expiry,
+        totalTrips: driverTrips.length,
+        completedTrips: completed.length,
+        cancelledTrips: driverTrips.filter((t: any) => t.status === 'CANCELLED').length,
+        totalDistance,
+        totalRevenue
+      };
+    });
+    return c.json(result);
   } catch (error: any) {
     return c.json({ error: error.message }, 500);
   }

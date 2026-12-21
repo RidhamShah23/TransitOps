@@ -1,13 +1,18 @@
 import { Vehicle } from '../models/models';
 import { VEHICLE_STATUS } from '../models/models';
 
+const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 // GET ALL VEHICLES
 export const getVehicles = async (c: any) => {
   try {
     // Filter by status if provided in query params
-    const { status } = c.req.query();
+    const { status, type, region } = c.req.query();
     const query: any = {};
     if (status) query.status = status;
+    // Type / region filters: case-insensitive exact match
+    if (type) query.type = { $regex: new RegExp(`^${escapeRegex(String(type))}$`, 'i') };
+    if (region) query.region = { $regex: new RegExp(`^${escapeRegex(String(region))}$`, 'i') };
 
     const vehicles = await Vehicle.find(query).sort({ createdAt: -1 });
     return c.json(vehicles);

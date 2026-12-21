@@ -3,6 +3,7 @@ import { authMiddleware, requireRole } from '../middleware/auth.middleware';
 import { 
   getDashboardKPIs, 
   getAnalytics,
+  getDriverAnalytics,
   getVehicleStatusDistribution,
   getTripStatusDistribution,
   getMonthlyFuelTrend,
@@ -26,4 +27,7 @@ analyticsRoutes.get('/vehicle-status', requireRole('ADMIN', 'FLEET_MANAGER', 'FI
 analyticsRoutes.get('/trip-status', requireRole('ADMIN', 'FLEET_MANAGER', 'FINANCIAL_ANALYST'), getTripStatusDistribution);
 analyticsRoutes.get('/monthly-fuel', requireRole('ADMIN', 'FLEET_MANAGER', 'FINANCIAL_ANALYST'), getMonthlyFuelTrend);
 analyticsRoutes.get('/driver-status', requireRole('ADMIN', 'FLEET_MANAGER', 'FINANCIAL_ANALYST'), getDriverStatusDistribution);
+
+// Per-driver analytics (Admin read-only, Fleet Manager & Financial Analyst)
+analyticsRoutes.get('/drivers', requireRole('ADMIN', 'FLEET_MANAGER', 'FINANCIAL_ANALYST'), getDriverAnalytics);
 analyticsRoutes.get('/expense-breakdown', requireRole('ADMIN', 'FLEET_MANAGER', 'FINANCIAL_ANALYST'), getExpenseBreakdown);

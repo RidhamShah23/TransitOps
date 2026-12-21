@@ -79,13 +79,14 @@ export const maintenanceAPI = {
 };
 
 export const analyticsAPI = {
-  getDashboardKPIs: () => api.get('/analytics/dashboard'),
+  getDashboardKPIs: (params) => api.get('/analytics/dashboard', { params }),
   getAnalytics: () => api.get('/analytics'),
   getVehicleStatus: () => api.get('/analytics/vehicle-status'),
-  getTripStatus: () => api.get('/analytics/trip-status'),
+  getTripStatus: (params) => api.get('/analytics/trip-status', { params }),
   getMonthlyFuel: () => api.get('/analytics/monthly-fuel'),
   getDriverStatus: () => api.get('/analytics/driver-status'),
   getExpenseBreakdown: () => api.get('/analytics/expense-breakdown'),
+  getDriverAnalytics: () => api.get('/analytics/drivers'),
 };
 
 export const adminAPI = {

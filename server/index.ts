@@ -3,20 +3,24 @@ import { cors } from 'hono/cors';
 import { connectDB } from './config/db';
 import { authRoutes } from './routes/auth.routes';
 import { vehicleRoutes } from './routes/vehicle.routes';
-import { driverRoutes } from './routes/driver.routes'; 
+import { driverRoutes } from './routes/driver.routes';
 import { tripRoutes } from './routes/trip.routes';
 import { maintenanceRoutes } from './routes/maintenance.routes';
 import { expenseRoutes } from './routes/expense.routes';
 import { analyticsRoutes } from './routes/analytics.routes';
 import { adminRoutes } from './routes/admin.routes';
 import { serve } from '@hono/node-server';
+import { Vehicle } from './models/models';
 import dotenv from 'dotenv';
 dotenv.config();
 
 const app = new Hono();
 
-// Init DB
-connectDB();
+// Idempotent backfill: vehicles created before the region field existed
+// get the default region so filters work for old data.
+const backfillVehicleRegions = async () => {
+  await Vehicle.updateMany({ region: { $exists: false } }, { $set: { region: 'West' } });
+};
 
 // CORS - Allow frontend dev server
 app.use('/*', cors({
@@ -45,6 +49,16 @@ app.route('/api/admin', adminRoutes);
 app.get('/', (c) => c.json({ message: 'TransitOps API is running 🚀' }));
 
 const port = 3000;
-serve({ fetch: app.fetch, port }, () => {
-  console.log(`🚀 Server running on http://localhost:${port}`);
+
+const start = async () => {
+  await connectDB();
+  await backfillVehicleRegions();
+  serve({ fetch: app.fetch, port }, () => {
+    console.log(`🚀 Server running on http://localhost:${port}`);
+  });
+};
+
+start().catch((err) => {
+  console.error('❌ Failed to start server:', err);
+  process.exit(1);
 });

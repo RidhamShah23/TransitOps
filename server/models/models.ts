@@ -20,6 +20,7 @@ export interface IVehicle extends Document {
   regNo: string;
   name: string;
   type: string;
+  region: string;
   capacity: number;
   odometer: number;
   acqCost: number;
@@ -89,6 +90,7 @@ const vehicleSchema = new Schema<IVehicle>({
   regNo: { type: String, required: true, unique: true, uppercase: true },
   name: { type: String, required: true },
   type: { type: String, required: true },
+  region: { type: String, enum: ['North', 'South', 'East', 'West', 'Central'], default: 'West' },
   capacity: { type: Number, required: true },
   odometer: { type: Number, default: 0 },
   acqCost: { type: Number, required: true },

@@ -35,10 +35,10 @@ const Drivers = () => {
   const [showAddModal, setShowAddModal] = useState(false);
   const [editingDriver, setEditingDriver] = useState(null);
   const [filters, setFilters] = useState({ status: '', search: '' });
-  const { isFleetManager, isSafetyOfficer, isAdmin } = useAuth();
+  const { isFleetManager, isSafetyOfficer, isDispatcher, isAdmin } = useAuth();
 
   const canManage = isFleetManager || isAdmin;
-  const canView = isFleetManager || isSafetyOfficer || isAdmin;
+  const canView = isFleetManager || isSafetyOfficer || isDispatcher || isAdmin;
 
   const fetchDrivers = useCallback(async () => {
     setIsLoading(true);
