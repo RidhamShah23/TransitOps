@@ -1,13 +1,13 @@
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@100..900&family=JetBrains+Mono:ital,wght@0,100..800;1,100..800&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@100..900&family=JetBrains+Mono:wght@100..800&display=swap");
 @import "tailwindcss";
 
-@theme {
-  /* Animations */
-  --animate-fade-in: fade-in 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-  --animate-slide-up: slide-up 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-  --animate-slide-down: slide-down 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-  --animate-scale-in: scale-in 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+/* ============================================================
+   TRANSITOPS DESIGN TOKENS (Phase 1)
+   Single source of truth. Tailwind v4 @theme exposes the
+   color utilities; :root exposes the semantic layers.
+   ============================================================ */
 
+@theme {
   /* Brand Emerald */
   --color-brand-50: #f0fdf4;
   --color-brand-100: #dcfce7;
@@ -15,7 +15,7 @@
   --color-brand-600: #16a34a;
   --color-brand-700: #15803d;
 
-  /* Surfaces */
+  /* Neutrals / surfaces */
   --color-surface-0: #ffffff;
   --color-surface-50: #fafafa;
   --color-surface-100: #f4f4f5;
@@ -24,178 +24,132 @@
   --color-surface-900: #18181b;
   --color-surface-950: #09090b;
 
-  /* Semantic Text Colors - High Contrast */
-  --text-primary: #09090b;      /* Main headings, primary content */
-  --text-secondary: #52525b;    /* Subtitles, descriptions, inactive tabs */
-  --text-tertiary: #71717a;     /* Table headers, unit labels, placeholders, metadata */
-  --text-quaternary: #a1a1aa;   /* Disabled, subtle dividers */
-  --text-on-brand: #ffffff;     /* Text on brand backgrounds */
+  /* Semantic status colors (fg values; soft/ring defined in :root) */
+  --color-status-success: #16a34a;
+  --color-status-info: #3b82f6;
+  --color-status-warning: #f59e0b;
+  --color-status-danger: #ef4444;
+  --color-status-neutral: #71717a;
 
-  /* Status Colors */
-  --status-success: #16a34a;    /* brand-600 */
-  --status-success-soft: #dcfce7; /* brand-100 */
-  --status-warning: #f59e0b;
-  --status-warning-soft: #fef3c7;
-  --status-danger: #ef4444;
-  --status-danger-soft: #fef2f2;
-  --status-info: #3b82f6;
-  --status-info-soft: #dbeafe;
-
-  /* Shadows */
-  --shadow-soft: 0 2px 4px rgba(0, 0, 0, 0.05);
-  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
-  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
-  --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
-}
-
-@keyframes fade-in {
-  from {
-    opacity: 0;
-  }
-
-  to {
-    opacity: 1;
-  }
-}
-
-@keyframes slide-up {
-  from {
-    opacity: 0;
-    transform: translateY(16px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes slide-down {
-  from {
-    opacity: 0;
-    transform: translateY(-16px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes scale-in {
-  from {
-    opacity: 0;
-    transform: scale(0.95);
-  }
-
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
+  /* Text colors */
+  --color-text-primary: #09090b;
+  --color-text-secondary: #52525b;
+  --color-text-tertiary: #71717a;
+  --color-text-quaternary: #a1a1aa;
+  --color-text-on-brand: #ffffff;
 }
 
 :root {
-  /* ==========================================
-     SPEC COLOR TOKENS (from TransitOps spec)
-     ========================================== */
-  --color-brand-50: #f0fdf4;
-  --color-brand-100: #dcfce7;
-  --color-brand-500: #22c55e;
-  --color-brand-600: #16a34a;
-  --color-brand-700: #15803d;
+  /* ---- Radius scale ---- */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-2xl: 24px;
+  --radius-full: 9999px;
 
-  --color-surface-50: #fafafa;
-  --color-surface-100: #f4f4f5;
-  --color-surface-200: #e4e4e7;
-  --color-surface-300: #d4d4d8;
-  --color-surface-900: #18181b;
-  --color-surface-950: #09090b;
+  /* ---- Semantic status tokens (fg / soft / ring / border) ---- */
+  --status-success: var(--color-status-success);
+  --status-success-soft: #dcfce7;
+  --status-success-ring: rgba(22, 163, 74, 0.35);
+  --status-success-border: rgba(22, 163, 74, 0.3);
 
-  /* ==========================================
-     SEMANTIC ALIASES (mapped to spec tokens)
-     ========================================== */
-  /* Primary - Deep Forest Green */
+  --status-info: var(--color-status-info);
+  --status-info-soft: #dbeafe;
+  --status-info-ring: rgba(59, 130, 246, 0.35);
+  --status-info-border: rgba(59, 130, 246, 0.3);
+
+  --status-warning: var(--color-status-warning);
+  --status-warning-soft: #fef3c7;
+  --status-warning-ring: rgba(245, 158, 11, 0.35);
+  --status-warning-border: rgba(245, 158, 11, 0.3);
+
+  --status-danger: var(--color-status-danger);
+  --status-danger-soft: #fef2f2;
+  --status-danger-ring: rgba(239, 68, 68, 0.35);
+  --status-danger-border: rgba(239, 68, 68, 0.3);
+
+  --status-neutral: var(--color-status-neutral);
+  --status-neutral-soft: #f4f4f5;
+  --status-neutral-ring: rgba(113, 113, 122, 0.35);
+  --status-neutral-border: rgba(113, 113, 122, 0.3);
+
+  /* ---- Text tokens (legacy aliases keep old code working) ---- */
+  --text-primary: var(--color-text-primary);
+  --text-secondary: var(--color-text-secondary);
+  --text-tertiary: var(--color-text-tertiary);
+  --text-quaternary: var(--color-text-quaternary);
+  --text-on-brand: var(--color-text-on-brand);
+  --text-main: var(--text-primary);
+  --text-muted: var(--text-quaternary);
+  --text: var(--color-text-primary);
+
+  /* ---- Legacy semantic aliases ---- */
   --primary: var(--color-brand-700);
   --primary-light: var(--color-brand-600);
   --primary-muted: var(--color-brand-100);
-
-  /* Brand Accent - Emerald */
   --accent: var(--color-brand-600);
   --accent-soft: var(--color-brand-100);
-
-  /* Surface/Backgrounds */
   --background: var(--color-surface-50);
-  --card: #ffffff;
+  --card: var(--color-surface-0);
   --card-border: var(--color-surface-200);
-  --card-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
-
-  /* High-Contrast Text - Semantic tokens */
-  --text-main: var(--text-primary);       /* #09090b - Main headings, primary content */
-  --text-secondary: var(--text-secondary); /* #52525b - Subtitles, descriptions, inactive tabs */
-  --text-tertiary: var(--text-tertiary);   /* #71717a - Table headers, unit labels, placeholders */
-  --text-quaternary: var(--text-quaternary); /* #a1a1aa - Disabled, subtle dividers */
-  --text-on-primary: var(--text-on-brand); /* #ffffff - Text on brand backgrounds */
-
-  /* Status Colors */
-  --status-success: var(--status-success);
-  --status-success-soft: var(--status-success-soft);
-  --status-warning: var(--status-warning);
-  --status-warning-soft: var(--status-warning-soft);
-  --status-danger: var(--status-danger);
-  --status-danger-soft: var(--status-danger-soft);
-  --status-info: var(--status-info);
-  --status-info-soft: var(--status-info-soft);
-
-  /* Legacy aliases (kept for compatibility with existing components) */
-  --secondary: #a1c0c2;
-  --text: var(--color-surface-900);
 }
 
-* {
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  box-sizing: border-box;
+/* ---- Animations (reduced motion respected globally) ---- */
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
+@keyframes slide-up {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes slide-down {
+  from { opacity: 0; transform: translateY(-16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes scale-in {
+  from { opacity: 0; transform: scale(0.95); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+/* ---- Base ---- */
+* { box-sizing: border-box; }
+
+html, body { height: 100%; }
 
 body {
   margin: 0;
-  padding: 0;
   background-color: var(--background);
   color: var(--text-main);
   font-family: 'Inter', sans-serif;
   line-height: 1.5;
 }
 
-/* Typography Utility */
-h1,
-h2,
-h3,
-h4,
-h5,
-h6 {
+h1, h2, h3, h4, h5, h6 {
   font-weight: 700;
   letter-spacing: -0.025em;
   color: inherit;
 }
 
-/* Base Scrollbar */
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--card-border); border-radius: 10px; }
+::-webkit-scrollbar-thumb:hover { background: var(--text-quaternary); }
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-::-webkit-scrollbar-thumb {
-  background: var(--card-border);
-  border-radius: 10px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: var(--text-muted);
-}
+/* ============================================================
+   Utility classes (kept for compatibility with existing pages)
+   ============================================================ */
 
 /* Global Utilities */
 .glass {
@@ -206,13 +160,12 @@ h6 {
 }
 
 .card-shadow {
-  box-shadow: var(--shadow-md);
+  box-shadow: var(--shadow-soft);
 }
 
 .input-focus {
   transition: all 0.2s ease;
 }
-
 .input-focus:focus {
   border-color: var(--accent);
   box-shadow: 0 0 0 4px var(--accent-soft);
@@ -231,12 +184,10 @@ h6 {
 
 /* Table header style */
 .table-header {
-  @apply px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider text-[var(--text-tertiary)];
+  @apply px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider;
 }
-
-/* Table header right-aligned */
 .table-header-right {
-  @apply px-6 py-4 text-right text-xs font-semibold uppercase tracking-wider text-[var(--text-tertiary)];
+  @apply px-6 py-4 text-right text-xs font-semibold uppercase tracking-wider;
 }
 
 /* KPI card base */
@@ -246,51 +197,80 @@ h6 {
 
 /* KPI label */
 .kpi-label {
-  @apply text-xs font-semibold uppercase tracking-widest text-[var(--text-secondary)];
+  @apply text-xs font-semibold uppercase tracking-widest;
+  color: var(--text-secondary);
 }
 
 /* KPI value */
 .kpi-value {
-  @apply text-2xl font-extrabold tracking-tight text-[var(--text-primary)];
+  @apply text-2xl font-extrabold tracking-tight;
+  color: var(--text-primary);
 }
 
 /* KPI icon badge */
 .kpi-icon-badge {
-  @apply p-2 rounded-xl bg-[var(--color-brand-50)];
+  @apply p-2 rounded-xl;
+  background: var(--color-brand-50);
+  color: var(--color-brand-600);
 }
 
-/* Button primary */
+/* Buttons */
 .btn-primary {
-  @apply flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-gradient-to-r from-[var(--color-brand-600)] to-[var(--color-brand-700)] text-white font-semibold shadow-lg shadow-[var(--color-brand-600)]/20 hover:shadow-xl transition-all duration-200 active:scale-[0.98];
+  @apply flex items-center gap-2 px-5 py-2.5 rounded-2xl font-semibold text-white transition-all duration-200 active:scale-[0.98];
+  background: linear-gradient(to right, var(--color-brand-600), var(--color-brand-700));
+  box-shadow: 0 4px 14px -2px var(--status-success-ring);
 }
+.btn-primary:hover { box-shadow: 0 6px 18px -2px var(--status-success-ring); }
+.btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
 
-/* Button secondary */
 .btn-secondary {
-  @apply flex items-center gap-2 px-5 py-2.5 rounded-2xl border-2 border-[var(--card-border)] font-semibold text-[var(--text-secondary)] hover:bg-[var(--background)] transition-all duration-200;
+  @apply flex items-center gap-2 px-5 py-2.5 rounded-2xl border-2 font-semibold transition-all duration-200;
+  border-color: var(--card-border);
+  color: var(--text-secondary);
+  background: var(--card);
 }
+.btn-secondary:hover { background: var(--background); }
 
-/* Button ghost */
 .btn-ghost {
-  @apply p-2.5 rounded-xl border border-[var(--card-border)] bg-white hover:bg-[var(--background)] transition-all duration-200 text-[var(--text-tertiary)] hover:text-[var(--text-primary)] shadow-sm;
+  @apply p-2.5 rounded-xl border bg-white transition-all duration-200;
+  border-color: var(--card-border);
+  color: var(--text-tertiary);
+  box-shadow: var(--shadow-soft);
 }
+.btn-ghost:hover { color: var(--text-primary); background: var(--background); }
 
-/* Input base */
+/* Inputs */
 .input-base {
-  @apply w-full rounded-xl border-2 border-[var(--card-border)] bg-white outline-none transition-all duration-200 focus:border-[var(--accent)] focus:ring-4 focus:ring-[var(--accent-soft)];
+  @apply w-full rounded-xl border-2 bg-white outline-none transition-all duration-200;
+  border-color: var(--card-border);
+}
+.input-base:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px var(--accent-soft);
 }
 
-/* Select base */
 .select-base {
-  @apply w-full rounded-xl border-2 border-[var(--card-border)] bg-white outline-none transition-all duration-200 appearance-none cursor-pointer focus:border-[var(--accent)];
+  @apply w-full rounded-xl border-2 bg-white outline-none transition-all duration-200 appearance-none cursor-pointer;
+  border-color: var(--card-border);
+}
+.select-base:focus {
+  border-color: var(--accent);
 }
 
-/* Badge base */
+/* Badges */
 .badge {
   @apply inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold;
 }
+.badge-success { @apply bg-[var(--status-success-soft)] text-[var(--status-success)] border; border-color: var(--status-success-border); }
+.badge-warning { @apply bg-[var(--status-warning-soft)] text-[var(--status-warning)] border; border-color: var(--status-warning-border); }
+.badge-danger { @apply bg-[var(--status-danger-soft)] text-[var(--status-danger)] border; border-color: var(--status-danger-border); }
+.badge-info { @apply bg-[var(--status-info-soft)] text-[var(--status-info)] border; border-color: var(--status-info-border); }
+.badge-neutral { @apply bg-[var(--status-neutral-soft)] text-[var(--status-neutral)] border; border-color: var(--status-neutral-border); }
 
-/* Status badges */
-.badge-success { @apply bg-[var(--status-success-soft)] text-[var(--status-success)] border border-[var(--status-success)]/30; }
-.badge-warning { @apply bg-[var(--status-warning-soft)] text-[var(--status-warning)] border border-[var(--status-warning)]/30; }
-.badge-danger { @apply bg-[var(--status-danger-soft)] text-[var(--status-danger)] border border-[var(--status-danger)]/30; }
-.badge-info { @apply bg-[var(--status-info-soft)] text-[var(--status-info)] border border-[var(--status-info)]/30; }
+/* Shadow scale (semantic tokens for later dark mode) */
+:root {
+  --shadow-soft: 0 2px 4px rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+  --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+}
