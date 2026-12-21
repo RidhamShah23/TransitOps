@@ -1,46 +1,34 @@
-import { useState, useEffect, useCallback } from 'react';
-import { useAuth } from '../../context/AuthContext';
+import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useAuth } from '../../hooks/useAuth';
 import { expenseAPI } from '../../services/api';
 import { toast } from 'sonner';
 import {
   Fuel,
-  Receipt,
-  Plus,
-  Search,
-  RefreshCw,
   Droplets,
+  TrendingUp,
   IndianRupee,
   AlertTriangle,
-  TrendingUp,
+  Plus,
 } from 'lucide-react';
+import PageHeader from '../../components/ui/PageHeader';
+import StatCard from '../../components/ui/StatCard';
+import Tabs from '../../components/ui/Tabs';
+import SearchInput from '../../components/ui/SearchInput';
+import FilterBar from '../../components/ui/FilterBar';
 import FuelLogTable from './components/FuelLogTable';
 import ExpensesTable from './components/ExpensesTable';
 import AddFuelLogModal from './components/AddFuelLogModal';
 import AddExpenseModal from './components/AddExpenseModal';
-import LoadingSpinner from '../../components/ui/LoadingSpinner';
-import StatCard from '../../components/dashboard/StatCard';
 
 const TABS = [
-  { id: 'fuel', label: 'Fuel Logs', icon: Fuel },
-  { id: 'expenses', label: 'Other Expenses', icon: Receipt },
+  { id: 'fuel', label: 'Fuel Logs' },
+  { id: 'expenses', label: 'Other Expenses' },
 ];
-
-// KPI configs use brand colors
-const KPI_CONFIGS = {
-  fuel: [
-    { label: 'Total Fuel Volume', icon: Droplets, colorKey: 'brand' },
-    { label: 'Total Fuel Cost', icon: Fuel, colorKey: 'brand' },
-    { label: 'Avg Fuel Rate', icon: TrendingUp, colorKey: 'info' },
-    { label: 'Other Expenses', icon: IndianRupee, colorKey: 'danger' },
-  ],
-};
 
 const FuelExpenses = () => {
   const [activeTab, setActiveTab] = useState('fuel');
   const [fuelLogs, setFuelLogs] = useState([]);
-  const [filteredFuelLogs, setFilteredFuelLogs] = useState([]);
   const [expenses, setExpenses] = useState([]);
-  const [filteredExpenses, setFilteredExpenses] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [showAddFuelModal, setShowAddFuelModal] = useState(false);
   const [showAddExpenseModal, setShowAddExpenseModal] = useState(false);
@@ -48,10 +36,8 @@ const FuelExpenses = () => {
   const { isFleetManager, isFinancialAnalyst, isAdmin } = useAuth();
 
   const canManage = isFinancialAnalyst || isFleetManager || isAdmin;
-  const canView = canManage;
 
   const fetchData = useCallback(async () => {
-    setIsLoading(true);
     try {
       const [fuelRes, expRes] = await Promise.all([
         expenseAPI.getFuelLogs(),
@@ -60,7 +46,6 @@ const FuelExpenses = () => {
       setFuelLogs(fuelRes.data);
       setExpenses(expRes.data);
     } catch (err) {
-      console.error('Failed to load fuel & expense data:', err?.response?.data?.error || err.message);
       toast.error(err?.response?.data?.error || 'Failed to load fuel & expense data');
     } finally {
       setIsLoading(false);
@@ -68,43 +53,37 @@ const FuelExpenses = () => {
   }, []);
 
   useEffect(() => {
-    if (canView) fetchData();
-  }, [fetchData, canView]);
-
-  // Filter fuel logs by search
-  useEffect(() => {
-    if (!searchQuery.trim()) {
-      setFilteredFuelLogs(fuelLogs);
-      return;
+    if (canManage) {
+      const id = queueMicrotask(() => fetchData());
+      return () => clearTimeout(id);
     }
+  }, [fetchData, canManage]);
+
+  const filteredFuelLogs = useMemo(() => {
+    if (!searchQuery.trim()) return fuelLogs;
     const q = searchQuery.toLowerCase();
-    setFilteredFuelLogs(
-      fuelLogs.filter(
-        (l) =>
-          l.vehicle?.name?.toLowerCase().includes(q) ||
-          l.vehicle?.regNo?.toLowerCase().includes(q)
-      )
+    return fuelLogs.filter(
+      (l) => l.vehicle?.name?.toLowerCase().includes(q) || l.vehicle?.regNo?.toLowerCase().includes(q)
     );
   }, [fuelLogs, searchQuery]);
 
-  // Filter expenses by search
-  useEffect(() => {
-    if (!searchQuery.trim()) {
-      setFilteredExpenses(expenses);
-      return;
-    }
+  const filteredExpenses = useMemo(() => {
+    if (!searchQuery.trim()) return expenses;
     const q = searchQuery.toLowerCase();
-    setFilteredExpenses(
-      expenses.filter(
-        (e) =>
-          e.vehicle?.name?.toLowerCase().includes(q) ||
-          e.vehicle?.regNo?.toLowerCase().includes(q) ||
-          e.trip?.tripNo?.toLowerCase().includes(q) ||
-          e.trip?.source?.toLowerCase().includes(q) ||
-          e.trip?.destination?.toLowerCase().includes(q)
-      )
+    return expenses.filter(
+      (e) =>
+        e.vehicle?.name?.toLowerCase().includes(q) ||
+        e.vehicle?.regNo?.toLowerCase().includes(q) ||
+        e.trip?.tripNo?.toLowerCase().includes(q) ||
+        e.trip?.source?.toLowerCase().includes(q) ||
+        e.trip?.destination?.toLowerCase().includes(q)
     );
   }, [expenses, searchQuery]);
+
+  const totalFuelLiters = fuelLogs.reduce((sum, l) => sum + (l.liters || 0), 0);
+  const totalFuelCost = fuelLogs.reduce((sum, l) => sum + (l.fuelCost || 0), 0);
+  const totalExpenses = expenses.reduce((sum, e) => sum + (e.total || 0), 0);
+  const avgFuelRate = totalFuelLiters > 0 ? totalFuelCost / totalFuelLiters : 0;
 
   const handleAddFuel = async (data) => {
     try {
@@ -113,7 +92,6 @@ const FuelExpenses = () => {
       setShowAddFuelModal(false);
       fetchData();
     } catch (err) {
-      console.error('Failed to add fuel log:', err?.response?.data?.error || err.message);
       toast.error(err?.response?.data?.error || 'Failed to add fuel log');
     }
   };
@@ -125,28 +103,19 @@ const FuelExpenses = () => {
       setShowAddExpenseModal(false);
       fetchData();
     } catch (err) {
-      console.error('Failed to add expense:', err?.response?.data?.error || err.message);
       toast.error(err?.response?.data?.error || 'Failed to add expense');
     }
   };
 
-  // Stats
-  const totalFuelLiters = fuelLogs.reduce((sum, l) => sum + (l.liters || 0), 0);
-  const totalFuelCost = fuelLogs.reduce((sum, l) => sum + (l.fuelCost || 0), 0);
-  const totalExpenses = expenses.reduce((sum, e) => sum + (e.total || 0), 0);
-  const avgFuelRate = totalFuelLiters > 0 ? totalFuelCost / totalFuelLiters : 0;
-
-  if (!canView) {
+  if (!canManage) {
     return (
       <div className="h-full flex items-center justify-center">
         <div className="text-center max-w-md">
-          <div className="w-16 h-16 rounded-2xl bg-red-100 flex items-center justify-center mx-auto mb-4">
+          <div className="w-16 h-16 rounded-2xl bg-red-50 flex items-center justify-center mx-auto mb-4">
             <AlertTriangle className="w-8 h-8 text-red-500" />
           </div>
-          <h2 className="text-2xl font-bold text-[var(--text-main)] mb-2">Access Restricted</h2>
-          <p className="text-[var(--text-muted)]">
-            Only Financial Analysts and Fleet Managers can access this page.
-          </p>
+          <h2 className="text-2xl font-bold text-[var(--text-primary)] mb-2">Access Restricted</h2>
+          <p className="text-[var(--text-secondary)]">Only Financial Analysts and Fleet Managers can access this page.</p>
         </div>
       </div>
     );
@@ -154,126 +123,86 @@ const FuelExpenses = () => {
 
   return (
     <div className="space-y-6 animate-fade-in">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold text-[var(--text-primary)] tracking-tight">Fuel & Expenses</h1>
-          <p className="mt-1 text-[var(--text-secondary)]">
-            Track fuel consumption, tolls, and miscellaneous costs
-          </p>
-        </div>
-        <div className="flex items-center gap-3">
-          <button
-            onClick={fetchData}
-            disabled={isLoading}
-            className="btn-ghost"
-            title="Refresh"
-          >
-            <RefreshCw className={`w-5 h-5 ${isLoading ? 'animate-spin' : ''}`} />
-          </button>
-          {canManage && activeTab === 'fuel' && (
-            <button
-              onClick={() => setShowAddFuelModal(true)}
-              className="btn-primary"
-            >
-              <Fuel className="w-5 h-5" />
-              Add Fuel Log
-            </button>
-          )}
-          {canManage && activeTab === 'expenses' && (
-            <button
-              onClick={() => setShowAddExpenseModal(true)}
-              className="btn-primary"
-            >
-              <Receipt className="w-5 h-5" />
-              Add Expense
-            </button>
-          )}
-        </div>
-      </div>
+      <PageHeader
+        title="Fuel & Expenses"
+        subtitle="Track fuel consumption, tolls, and miscellaneous costs"
+        actions={
+          <div className="flex items-center gap-3">
+            {activeTab === 'fuel' && (
+              <button onClick={() => setShowAddFuelModal(true)} className="btn-primary">
+                <Plus className="w-5 h-5" />
+                Add Fuel Log
+              </button>
+            )}
+            {activeTab === 'expenses' && (
+              <button onClick={() => setShowAddExpenseModal(true)} className="btn-primary">
+                <Plus className="w-5 h-5" />
+                Add Expense
+              </button>
+            )}
+          </div>
+        }
+      />
 
       {/* Stats Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <StatCard
+          icon={Droplets}
           label="Total Fuel Volume"
           value={`${totalFuelLiters.toFixed(1)} L`}
-          icon={Droplets}
+          index={0}
         />
         <StatCard
+          icon={Fuel}
           label="Total Fuel Cost"
           value={`₹${totalFuelCost.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`}
-          icon={Fuel}
+          tone="info"
+          index={1}
         />
         <StatCard
+          icon={TrendingUp}
           label="Avg Fuel Rate"
           value={`₹${avgFuelRate.toFixed(2)}/L`}
-          icon={TrendingUp}
+          index={2}
         />
         <StatCard
+          icon={IndianRupee}
           label="Other Expenses"
           value={`₹${totalExpenses.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`}
-          icon={IndianRupee}
+          tone="danger"
+          index={3}
         />
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-1 p-1 rounded-2xl bg-[var(--color-surface-100)] border border-[var(--card-border)] w-fit">
-        {TABS.map((tab) => {
-          const Icon = tab.icon;
-          return (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              className={`flex items-center gap-2 px-5 py-2.5 rounded-xl font-medium text-sm transition-all duration-200 ${
-                activeTab === tab.id
-                  ? 'bg-white text-[var(--color-brand-700)] shadow-sm'
-                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-              }`}
-            >
-              <Icon className="w-4 h-4" />
-              {tab.label}
-            </button>
-          );
-        })}
-      </div>
+      <Tabs tabs={TABS} active={activeTab} onChange={setActiveTab} />
 
       {/* Search */}
-      <div className="relative flex-1 max-w-xs">
-        <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-[var(--text-tertiary)]" />
-        <input
-          type="text"
-          placeholder={activeTab === 'fuel' ? 'Search by vehicle...' : 'Search vehicle, trip...'}
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          className="input-base pl-11 pr-4 py-2.5"
+      <SearchInput
+        value={searchQuery}
+        onChange={setSearchQuery}
+        placeholder={activeTab === 'fuel' ? 'Search by vehicle...' : 'Search vehicle, trip...'}
+      />
+
+      {searchQuery && (
+        <FilterBar
+          activeFilters={[{ label: `Search: ${searchQuery}` }]}
+          onClear={() => setSearchQuery('')}
         />
-      </div>
+      )}
 
       {/* Content */}
       {isLoading ? (
-        <div className="flex items-center justify-center py-20">
-          <LoadingSpinner size="lg" />
-        </div>
+        <div className="text-[var(--text-secondary)] py-20 text-center">Loading fuel & expense data…</div>
       ) : (
         <>
-          {activeTab === 'fuel' && <FuelLogTable logs={filteredFuelLogs} canManage={canManage} />}
-          {activeTab === 'expenses' && <ExpensesTable expenses={filteredExpenses} canManage={canManage} />}
+          {activeTab === 'fuel' ? <FuelLogTable logs={filteredFuelLogs} /> : <ExpensesTable expenses={filteredExpenses} />}
         </>
       )}
 
       {/* Modals */}
-      {showAddFuelModal && (
-        <AddFuelLogModal
-          onClose={() => setShowAddFuelModal(false)}
-          onSave={handleAddFuel}
-        />
-      )}
-      {showAddExpenseModal && (
-        <AddExpenseModal
-          onClose={() => setShowAddExpenseModal(false)}
-          onSave={handleAddExpense}
-        />
-      )}
+      {showAddFuelModal && <AddFuelLogModal onClose={() => setShowAddFuelModal(false)} onSave={handleAddFuel} />}
+      {showAddExpenseModal && <AddExpenseModal onClose={() => setShowAddExpenseModal(false)} onSave={handleAddExpense} />}
     </div>
   );
 };
