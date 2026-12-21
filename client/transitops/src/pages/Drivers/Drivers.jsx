@@ -1,55 +1,45 @@
-import { useState, useEffect, useCallback } from 'react';
-import { useAuth } from '../../context/AuthContext';
+import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useAuth } from '../../hooks/useAuth';
 import { driverAPI } from '../../services/api';
 import { toast } from 'sonner';
-import {
-  Users,
-  ShieldCheck,
-  Plus,
-  Search,
-  Filter,
-  RefreshCw,
-  UserPlus,
-  AlertTriangle,
-  TrendingUp,
-  Send,
-  Clock,
-  ChevronDown,
-} from 'lucide-react';
-import DriverTable from './components/DriverTable';
-import SafetyProfile from './components/SafetyProfile';
+import { Users, TrendingUp, Send, Clock, Ban, ShieldCheck, UserPlus, RefreshCw } from 'lucide-react';
+import PageHeader from '../../components/ui/PageHeader';
+import StatCard from '../../components/ui/StatCard';
+import Tabs from '../../components/ui/Tabs';
+import SearchInput from '../../components/ui/SearchInput';
+import FilterSelect from '../../components/ui/FilterSelect';
+import DriverList from './components/DriverList';
+import DriverSafetyProfile from './components/SafetyProfile';
+import DriverProfileDrawer from './components/DriverProfileDrawer';
 import AddDriverModal from './components/AddDriverModal';
-import LoadingSpinner from '../../components/ui/LoadingSpinner';
-import StatCard from '../../components/dashboard/StatCard';
+import ConfirmDialog from '../../components/ui/ConfirmDialog';
 
 const TABS = [
-  { id: 'drivers', label: 'Driver List', icon: Users },
-  { id: 'safety', label: 'Safety Profile', icon: ShieldCheck },
+  { key: 'drivers', label: 'Driver List', icon: Users },
+  { key: 'safety', label: 'Safety Profile', icon: ShieldCheck },
 ];
 
 const Drivers = () => {
   const [activeTab, setActiveTab] = useState('drivers');
   const [drivers, setDrivers] = useState([]);
-  const [filteredDrivers, setFilteredDrivers] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [showAddModal, setShowAddModal] = useState(false);
   const [editingDriver, setEditingDriver] = useState(null);
   const [filters, setFilters] = useState({ status: '', search: '' });
+  const [selectedDriver, setSelectedDriver] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
   const { isFleetManager, isSafetyOfficer, isDispatcher, isAdmin } = useAuth();
 
   const canManage = isFleetManager || isAdmin;
   const canView = isFleetManager || isSafetyOfficer || isDispatcher || isAdmin;
 
   const fetchDrivers = useCallback(async () => {
-    setIsLoading(true);
     try {
       const params = {};
       if (filters.status) params.status = filters.status;
       const response = await driverAPI.getAll(params);
-      const data = response.data;
-      setDrivers(data);
+      setDrivers(response.data);
     } catch (err) {
-      console.error('Failed to load drivers:', err?.response?.data?.error || err.message);
       toast.error(err?.response?.data?.error || 'Failed to load drivers');
     } finally {
       setIsLoading(false);
@@ -57,33 +47,47 @@ const Drivers = () => {
   }, [filters.status]);
 
   useEffect(() => {
-    if (canView) fetchDrivers();
+    if (canView) {
+      const id = queueMicrotask(() => fetchDrivers());
+      return () => clearTimeout(id);
+    }
   }, [fetchDrivers, canView]);
 
-  // Apply search filter locally
-  useEffect(() => {
-    let result = drivers;
-    if (filters.search) {
-      const q = filters.search.toLowerCase();
-      result = result.filter(
-        (d) =>
-          d.name?.toLowerCase().includes(q) ||
-          d.licenseNo?.toLowerCase().includes(q) ||
-          d.contact?.includes(q) ||
-          d.category?.toLowerCase().includes(q)
-      );
-    }
-    setFilteredDrivers(result);
+  // Search filter is local; status is sent to the backend
+  const filteredDrivers = useMemo(() => {
+    if (!filters.search) return drivers;
+    const q = filters.search.toLowerCase();
+    return drivers.filter(
+      (d) =>
+        d.name?.toLowerCase().includes(q) ||
+        d.licenseNo?.toLowerCase().includes(q) ||
+        d.contact?.includes(q) ||
+        d.category?.toLowerCase().includes(q)
+    );
   }, [drivers, filters.search]);
 
+  const stats = useMemo(() => ({
+    total: drivers.length,
+    available: drivers.filter((d) => d.status === 'AVAILABLE').length,
+    onTrip: drivers.filter((d) => d.status === 'ON_TRIP').length,
+    offDuty: drivers.filter((d) => d.status === 'OFF_DUTY').length,
+    suspended: drivers.filter((d) => d.status === 'SUSPENDED').length,
+    safe: drivers.filter((d) => d.safetyStatus === 'Good' || d.safetyStatus === 'Average').length,
+  }), [drivers]);
+
   const handleDelete = async (id) => {
-    if (!confirm('Are you sure you want to delete this driver?')) return;
+    setDeleteTarget(id);
+  };
+
+  const confirmDelete = async () => {
+    if (!deleteTarget) return;
     try {
-      await driverAPI.delete(id);
+      await driverAPI.delete(deleteTarget);
       toast.success('Driver deleted successfully');
+      setDeleteTarget(null);
       fetchDrivers();
     } catch (err) {
-      toast.error(err.response?.data?.error || 'Failed to delete driver');
+      toast.error(err?.response?.data?.error || 'Failed to delete driver');
     }
   };
 
@@ -109,147 +113,114 @@ const Drivers = () => {
       handleModalClose();
       fetchDrivers();
     } catch (err) {
-      toast.error(err.response?.data?.error || 'Operation failed');
+      toast.error(err?.response?.data?.error || 'Operation failed');
     }
-  };
-
-  // Stats from driver data
-  const stats = {
-    total: drivers.length,
-    available: drivers.filter((d) => d.status === 'AVAILABLE').length,
-    onTrip: drivers.filter((d) => d.status === 'ON_TRIP').length,
-    offDuty: drivers.filter((d) => d.status === 'OFF_DUTY').length,
-    suspended: drivers.filter((d) => d.status === 'SUSPENDED').length,
-    goodSafety: drivers.filter((d) => d.safetyStatus === 'Good').length,
   };
 
   if (!canView) {
     return (
       <div className="h-full flex items-center justify-center">
         <div className="text-center max-w-md">
-          <div className="w-16 h-16 rounded-2xl bg-red-100 flex items-center justify-center mx-auto mb-4">
-            <AlertTriangle className="w-8 h-8 text-red-500" />
-          </div>
-          <h2 className="text-2xl font-bold text-[var(--text-main)] mb-2">Access Restricted</h2>
-          <p className="text-[var(--text-muted)]">
-            Only Fleet Managers and Safety Officers can access this page.
-          </p>
+          <h2 className="text-2xl font-bold text-[var(--text-primary)] mb-2">Access Restricted</h2>
+          <p className="text-[var(--text-secondary)]">You don't have access to this page.</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="space-y-8 animate-fade-in pb-8">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold text-[var(--text-main)] tracking-tight">Drivers & Safety Profile</h1>
-          <p className="mt-1 text-[var(--text-muted)]">
-            Manage driver records, licenses, and safety compliance
-          </p>
-        </div>
-        <div className="flex items-center gap-3">
-          <button
-            onClick={fetchDrivers}
-            disabled={isLoading}
-            className="p-2.5 rounded-xl border border-[var(--card-border)] bg-white hover:bg-[var(--background)] transition-all duration-200 text-[var(--text-muted)] hover:text-[var(--text-main)] shadow-sm"
-            title="Refresh"
-          >
-            <RefreshCw className={`w-5 h-5 ${isLoading ? 'animate-spin' : ''}`} />
-          </button>
-          {canManage && (
-            <button
-              onClick={() => setShowAddModal(true)}
-              className="flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-gradient-to-r from-[var(--primary)] to-[var(--primary)]/90 text-white font-semibold shadow-lg shadow-[var(--primary)]/20 hover:shadow-xl transition-all duration-200 active:scale-[0.98]"
-            >
-              <UserPlus className="w-5 h-5" />
-              Add Driver
+    <div className="space-y-6 animate-fade-in">
+      <PageHeader
+        title="Drivers & Safety Profile"
+        subtitle="Manage driver records, licenses, and safety compliance"
+        actions={
+          <div className="flex items-center gap-3">
+            <button onClick={fetchDrivers} disabled={isLoading} className="btn-ghost" title="Refresh">
+              <RefreshCw className={`w-5 h-5 ${isLoading ? 'animate-spin' : ''}`} />
             </button>
-          )}
-        </div>
-      </div>
+            {canManage && (
+              <button onClick={() => setShowAddModal(true)} className="btn-primary">
+                <UserPlus className="w-5 h-5" />
+                Add Driver
+              </button>
+            )}
+          </div>
+        }
+      />
 
-      {/* Stats Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-        <StatCard icon={Users} label="Total Drivers" value={stats.total} color="#64748b" />
-        <StatCard icon={TrendingUp} label="Available" value={stats.available} color="#10b981" />
-        <StatCard icon={Send} label="On Trip" value={stats.onTrip} color="#3b82f6" />
-        <StatCard icon={Clock} label="Off Duty" value={stats.offDuty} color="#6b7280" />
-        <StatCard icon={ShieldCheck} label="Safe Status" value={stats.goodSafety} color="#16a34a" />
+      {/* StatCards */}
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+        <StatCard icon={Users} label="Total Drivers" value={stats.total} hint={`${stats.safe} safe`} index={0} />
+        <StatCard icon={TrendingUp} label="Available" value={stats.available} index={1} />
+        <StatCard icon={Send} label="On Trip" value={stats.onTrip} index={2} />
+        <StatCard icon={Clock} label="Off Duty" value={stats.offDuty} index={3} />
+        <StatCard icon={Ban} label="Suspended" value={stats.suspended} tone="danger" index={4} />
+        <StatCard icon={ShieldCheck} label="Safe Status" value={stats.safe} tone="success" index={5} />
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-1 p-1 rounded-2xl bg-[var(--card-border)]/50 border border-[var(--card-border)] w-fit">
-        {TABS.map((tab) => {
-          const Icon = tab.icon;
-          return (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              className={`flex items-center gap-2 px-5 py-2.5 rounded-xl font-medium text-sm transition-all duration-200 ${
-                activeTab === tab.id
-                  ? 'bg-white text-[var(--primary)] shadow-sm'
-                  : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
-              }`}
-            >
-              <Icon className="w-4 h-4" />
-              {tab.label}
-            </button>
-          );
-        })}
-      </div>
+      <Tabs
+        tabs={TABS}
+        active={activeTab}
+        onChange={setActiveTab}
+      />
 
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-4">
-        <div className="relative flex-1 max-w-xs">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text-muted)]" />
-          <input
-            type="text"
-            placeholder="Search name, license, contact..."
-            value={filters.search}
-            onChange={(e) => setFilters((f) => ({ ...f, search: e.target.value }))}
-            className="w-full pl-11 pr-4 py-2.5 rounded-xl border border-[var(--card-border)] bg-white outline-none focus:border-[var(--accent)] focus:ring-4 focus:ring-[var(--accent-soft)] transition-all duration-200"
-          />
-        </div>
-        <div className="relative">
-          <Filter className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text-muted)]" />
-          <select
-            value={filters.status}
-            onChange={(e) => setFilters((f) => ({ ...f, status: e.target.value }))}
-            className="pl-10 pr-9 py-2.5 rounded-xl border border-[var(--card-border)] bg-white outline-none focus:border-[var(--accent)] transition-all duration-200 appearance-none cursor-pointer text-sm"
-          >
-            <option value="">All Status</option>
-            <option value="AVAILABLE">Available</option>
-            <option value="ON_TRIP">On Trip</option>
-            <option value="OFF_DUTY">Off Duty</option>
-            <option value="SUSPENDED">Suspended</option>
-          </select>
-          <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text-muted)] pointer-events-none" />
-        </div>
+        <SearchInput
+          value={filters.search}
+          onChange={(v) => setFilters((f) => ({ ...f, search: v }))}
+          placeholder="Search name, license, contact..."
+        />
+        <FilterSelect
+          label="Status"
+          value={filters.status}
+          onChange={(v) => setFilters((f) => ({ ...f, status: v }))}
+          options={[
+            { value: '', label: 'All Status' },
+            { value: 'AVAILABLE', label: 'Available' },
+            { value: 'ON_TRIP', label: 'On Trip' },
+            { value: 'OFF_DUTY', label: 'Off Duty' },
+            { value: 'SUSPENDED', label: 'Suspended' },
+          ]}
+        />
       </div>
 
       {/* Content */}
       {isLoading ? (
         <div className="flex items-center justify-center py-20">
-          <LoadingSpinner size="lg" />
+          <div className="text-[var(--text-secondary)]">Loading drivers…</div>
         </div>
       ) : (
         <>
           {activeTab === 'drivers' && (
-            <DriverTable
+            <DriverList
               drivers={filteredDrivers}
-              onEdit={handleEdit}
+              onEdit={canManage ? handleEdit : undefined}
+              onDelete={canManage ? handleDelete : undefined}
+              canManage={canManage}
+              onSelect={setSelectedDriver}
+            />
+          )}
+          {activeTab === 'safety' && (
+            <DriverSafetyProfile
+              drivers={filteredDrivers}
+              onEdit={canManage ? handleEdit : undefined}
               onDelete={handleDelete}
               canManage={canManage}
             />
           )}
-          {activeTab === 'safety' && (
-            <SafetyProfile
-              drivers={filteredDrivers}
-            />
-          )}
         </>
+      )}
+
+      {/* Driver profile drawer */}
+      {selectedDriver && (
+        <DriverProfileDrawer
+          driver={selectedDriver}
+          onClose={() => setSelectedDriver(null)}
+          onEdit={canManage ? handleEdit : undefined}
+          canManage={canManage}
+        />
       )}
 
       {/* Add/Edit Modal */}
@@ -260,6 +231,17 @@ const Drivers = () => {
           onSave={handleSave}
         />
       )}
+
+      {/* Delete confirmation */}
+      <ConfirmDialog
+        open={!!deleteTarget}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={confirmDelete}
+        title="Delete driver"
+        message="Are you sure you want to delete this driver? This cannot be undone."
+        confirmLabel="Delete"
+        danger
+      />
     </div>
   );
 };
