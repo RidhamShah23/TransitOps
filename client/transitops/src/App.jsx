@@ -1,7 +1,7 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { Toaster } from 'sonner';
-import { AuthProvider } from './context/AuthContext';
-import { ProtectedRoute, AuthLayout, adminRoutes, fleetManagerRoutes, dispatcherRoutes, safetyOfficerRoutes, financialAnalystRoutes, operationalRoutes, operationalViewRoutes, financialOperationalRoutes, allAuthenticatedRoutes } from './components/Auth';
+import { AuthProvider } from './context/AuthProvider';
+import { ProtectedRoute, AuthLayout, adminRoutes, operationalRoutes, operationalViewRoutes, financialOperationalRoutes, allAuthenticatedRoutes } from './components/Auth';
 
 import MainLayout from './layouts/MainLayout';
 import Dashboard from './pages/Dashboard/dashboard';

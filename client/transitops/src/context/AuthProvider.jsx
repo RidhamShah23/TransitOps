@@ -1,71 +1,34 @@
-import { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { toast } from 'sonner';
 import { authAPI } from '../services/api';
-import { LayoutDashboard, Navigation, ShieldCheck, BarChart3 } from 'lucide-react';
+import { ROLES, ROLE_PERMISSIONS } from '../constants/roles';
+import { AuthContext } from './AuthContext';
 
-const AuthContext = createContext(null);
-
-export const ROLES = {
-  ADMIN: 'ADMIN',
-  FLEET_MANAGER: 'FLEET_MANAGER',
-  DISPATCHER: 'DISPATCHER',
-  SAFETY_OFFICER: 'SAFETY_OFFICER',
-  FINANCIAL_ANALYST: 'FINANCIAL_ANALYST',
-};
-
-export const ROLE_LABELS = {
-  ADMIN: 'Administrator',
-  FLEET_MANAGER: 'Fleet Manager',
-  DISPATCHER: 'Dispatcher',
-  SAFETY_OFFICER: 'Safety Officer',
-  FINANCIAL_ANALYST: 'Financial Analyst',
-};
-
-export const ROLE_DESCRIPTIONS = {
-  ADMIN: 'Full system access: users, approvals and all operations',
-  FLEET_MANAGER: 'Full fleet oversight - vehicles, drivers, trips, maintenance, and analytics',
-  DISPATCHER: 'Trip dispatching, driver assignment, vehicle allocation, and route management',
-  SAFETY_OFFICER: 'Safety compliance, incident reporting, driver safety monitoring, and audits',
-  FINANCIAL_ANALYST: 'Financial analytics, cost tracking, fuel expenses, and budget reporting',
-};
-
-export const ROLE_ICONS = {
-  ADMIN: LayoutDashboard,
-  FLEET_MANAGER: LayoutDashboard,
-  DISPATCHER: Navigation,
-  SAFETY_OFFICER: ShieldCheck,
-  FINANCIAL_ANALYST: BarChart3,
-};
-
-export const ROLE_PERMISSIONS = {
-  ADMIN: ['dashboard', 'vehicles', 'drivers', 'trips', 'maintenance', 'fuel', 'expenses', 'analytics', 'users', 'settings'],
-  FLEET_MANAGER: ['dashboard', 'vehicles', 'drivers', 'trips', 'maintenance', 'fuel', 'expenses', 'analytics', 'settings'],
-  DISPATCHER: ['dashboard', 'drivers', 'trips', 'settings'],
-  SAFETY_OFFICER: ['dashboard', 'drivers', 'trips', 'settings'],
-  FINANCIAL_ANALYST: ['dashboard', 'fuel', 'expenses', 'analytics', 'settings'],
+const readStoredSession = () => {
+  try {
+    const token = localStorage.getItem('token');
+    const user = localStorage.getItem('user');
+    if (token && user) {
+      return { token, user: JSON.parse(user) };
+    }
+  } catch {
+    // Invalid stored data, ignore
+  }
+  return null;
 };
 
 export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState(null);
-  const [token, setToken] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [initial] = useState(readStoredSession);
+  const [user, setUser] = useState(initial ? initial.user : null);
+  const [token, setToken] = useState(initial ? initial.token : null);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
-  // Restore auth state from localStorage on mount
-  useEffect(() => {
-    const storedToken = localStorage.getItem('token');
-    const storedUser = localStorage.getItem('user');
-    if (storedToken && storedUser) {
-      try {
-        setToken(storedToken);
-        setUser(JSON.parse(storedUser));
-      } catch {
-        // Invalid stored data, clear it
-        localStorage.removeItem('token');
-        localStorage.removeItem('user');
-      }
-    }
-    setLoading(false);
+  const logout = useCallback(() => {
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+    setToken(null);
+    setUser(null);
   }, []);
 
   // Listen for auth:unauthorized events from axios interceptor
@@ -76,9 +39,9 @@ export const AuthProvider = ({ children }) => {
     };
     window.addEventListener('auth:unauthorized', handleUnauthorized);
     return () => window.removeEventListener('auth:unauthorized', handleUnauthorized);
-  }, []);
+  }, [logout]);
 
-  const login = useCallback(async (email, password) => {
+  const login = async (email, password) => {
     setLoading(true);
     setError(null);
     try {
@@ -96,9 +59,9 @@ export const AuthProvider = ({ children }) => {
     } finally {
       setLoading(false);
     }
-  }, []);
+  };
 
-  const signup = useCallback(async (name, email, password, role) => {
+  const signup = async (name, email, password, role) => {
     setLoading(true);
     setError(null);
     try {
@@ -113,30 +76,23 @@ export const AuthProvider = ({ children }) => {
     } finally {
       setLoading(false);
     }
-  }, []);
+  };
 
-  const logout = useCallback(() => {
-    localStorage.removeItem('token');
-    localStorage.removeItem('user');
-    setToken(null);
-    setUser(null);
-  }, []);
-
-  const hasRole = useCallback((...roles) => {
+  const hasRole = (...roles) => {
     if (!user) return false;
     return roles.includes(user.role);
-  }, [user]);
+  };
 
-  const hasAnyRole = useCallback((...roles) => {
+  const hasAnyRole = (...roles) => {
     if (!user) return false;
-    return roles.some(role => user.role === role);
-  }, [user]);
+    return roles.some((role) => user.role === role);
+  };
 
-  const hasPermission = useCallback((permission) => {
+  const hasPermission = (permission) => {
     if (!user) return false;
     const permissions = ROLE_PERMISSIONS[user.role] || [];
     return permissions.includes(permission);
-  }, [user]);
+  };
 
   const isAdmin = user?.role === ROLES.ADMIN;
   const isFleetManager = user?.role === ROLES.FLEET_MANAGER;
@@ -160,11 +116,6 @@ export const AuthProvider = ({ children }) => {
     isDispatcher,
     isSafetyOfficer,
     isFinancialAnalyst,
-    ROLES,
-    ROLE_LABELS,
-    ROLE_DESCRIPTIONS,
-    ROLE_ICONS,
-    ROLE_PERMISSIONS,
   };
 
   return (
@@ -172,12 +123,4 @@ export const AuthProvider = ({ children }) => {
       {children}
     </AuthContext.Provider>
   );
-};
-
-export const useAuth = () => {
-  const context = useContext(AuthContext);
-  if (!context) {
-    throw new Error('useAuth must be used within an AuthProvider');
-  }
-  return context;
 };

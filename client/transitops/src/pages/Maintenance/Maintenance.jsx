@@ -1,58 +1,49 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { maintenanceAPI } from '../../services/api';
-import { useAuth } from '../../context/AuthContext';
+import { useAuth } from '../../hooks/useAuth';
 import { toast } from 'sonner';
-import {
-  Wrench,
-  Plus,
-  Search,
-  Filter,
-  RefreshCw,
-  Clock,
-  CheckCircle,
-  AlertTriangle,
-  Truck,
-  IndianRupee,
-} from 'lucide-react';
-import MaintenanceTable from './components/MaintenanceTable';
+import { Wrench, Clock, CheckCircle, Plus, AlertTriangle } from 'lucide-react';
+import PageHeader from '../../components/ui/PageHeader';
+import StatCard from '../../components/ui/StatCard';
+import SearchInput from '../../components/ui/SearchInput';
+import FilterSelect from '../../components/ui/FilterSelect';
+import DataTable from '../../components/ui/DataTable';
+import StatusBadge from '../../components/ui/StatusBadge';
 import AddMaintenanceModal from './components/AddMaintenanceModal';
-import LoadingSpinner from '../../components/ui/LoadingSpinner';
-import StatCard from '../../components/dashboard/StatCard';
 
 const Maintenance = () => {
   const [logs, setLogs] = useState([]);
-  const [filteredLogs, setFilteredLogs] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
   const [showAddModal, setShowAddModal] = useState(false);
-  const [filters, setFilters] = useState({ status: '', search: '' });
   const { isFleetManager, isAdmin } = useAuth();
 
   const canManage = isFleetManager || isAdmin;
 
   const fetchLogs = useCallback(async () => {
-    setIsLoading(true);
+    if (!canManage) return;
     try {
       const params = {};
-      if (filters.status) params.status = filters.status;
+      if (statusFilter) params.status = statusFilter;
       const response = await maintenanceAPI.getAll(params);
       setLogs(response.data);
     } catch (err) {
-      console.error('Failed to load maintenance logs:', err?.response?.data?.error || err.message);
       toast.error(err?.response?.data?.error || 'Failed to load maintenance logs');
     } finally {
       setIsLoading(false);
     }
-  }, [filters.status]);
+  }, [statusFilter, canManage]);
 
   useEffect(() => {
-    fetchLogs();
+    const id = queueMicrotask(fetchLogs);
+    return () => clearTimeout(id);
   }, [fetchLogs]);
 
-  // Apply search filter locally
-  useEffect(() => {
+  const filteredLogs = useMemo(() => {
     let result = logs;
-    if (filters.search) {
-      const q = filters.search.toLowerCase();
+    if (search) {
+      const q = search.toLowerCase();
       result = result.filter(
         (l) =>
           l.vehicle?.name?.toLowerCase().includes(q) ||
@@ -60,8 +51,15 @@ const Maintenance = () => {
           l.serviceType?.toLowerCase().includes(q)
       );
     }
-    setFilteredLogs(result);
-  }, [logs, filters.search]);
+    return result;
+  }, [logs, search]);
+
+  const stats = useMemo(() => ({
+    total: logs.length,
+    open: logs.filter((l) => l.status === 'OPEN').length,
+    closed: logs.filter((l) => l.status === 'CLOSED').length,
+    totalCost: logs.reduce((sum, l) => sum + (l.cost || 0), 0),
+  }), [logs]);
 
   const handleClose = async (id) => {
     try {
@@ -69,7 +67,7 @@ const Maintenance = () => {
       toast.success('Maintenance closed successfully');
       fetchLogs();
     } catch (err) {
-      toast.error(err.response?.data?.error || 'Failed to close maintenance');
+      toast.error(err?.response?.data?.error || 'Failed to close maintenance');
     }
   };
 
@@ -78,99 +76,90 @@ const Maintenance = () => {
       await maintenanceAPI.create(data);
       toast.success('Maintenance log created');
       setShowAddModal(false);
-      fetchLogs();
     } catch (err) {
-      toast.error(err.response?.data?.error || 'Failed to create maintenance');
+      toast.error(err?.response?.data?.error || 'Failed to create maintenance');
     }
   };
 
-  // Stats
-  const stats = {
-    total: logs.length,
-    open: logs.filter((l) => l.status === 'OPEN').length,
-    closed: logs.filter((l) => l.status === 'CLOSED').length,
-    totalCost: logs.reduce((sum, l) => sum + (l.cost || 0), 0),
-  };
+  if (!canManage) {
+    return (
+      <div className="h-full flex items-center justify-center">
+        <div className="text-center max-w-md">
+          <div className="w-16 h-16 rounded-2xl bg-red-50 flex items-center justify-center mx-auto mb-4">
+            <AlertTriangle className="w-8 h-8 text-red-500" />
+          </div>
+          <h2 className="text-2xl font-bold text-[var(--text-primary)] mb-2">Access Restricted</h2>
+          <p className="text-[var(--text-secondary)]">You don't have access to this page.</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6 animate-fade-in">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold text-[var(--text-main)] tracking-tight">Maintenance</h1>
-          <p className="mt-1 text-[var(--text-muted)]">
-            Track vehicle service and repair records
-          </p>
-        </div>
-        <div className="flex items-center gap-3">
-          <button
-            onClick={fetchLogs}
-            disabled={isLoading}
-            className="p-2.5 rounded-xl border border-[var(--card-border)] bg-white hover:bg-[var(--background)] transition-all duration-200 text-[var(--text-muted)] hover:text-[var(--text-main)] shadow-sm"
-            title="Refresh"
-          >
-            <RefreshCw className={`w-5 h-5 ${isLoading ? 'animate-spin' : ''}`} />
-          </button>
-          {canManage && (
-            <button
-              onClick={() => setShowAddModal(true)}
-              className="flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-gradient-to-r from-yellow-500 to-orange-500 text-white font-semibold shadow-lg shadow-yellow-500/20 hover:shadow-xl transition-all duration-200 active:scale-[0.98]"
-            >
+      <PageHeader
+        title="Maintenance"
+        subtitle="Track vehicle service and repair records"
+        actions={
+          canManage ? (
+            <button onClick={() => setShowAddModal(true)} className="btn-primary">
               <Plus className="w-5 h-5" />
               New Service
             </button>
-          )}
-        </div>
-      </div>
+          ) : undefined
+        }
+      />
 
-      {/* Stats Cards */}
+      {/* StatCards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <StatCard label="Total Records" value={stats.total} color="#729969" icon={Wrench} />
-        <StatCard label="Open" value={stats.open} color="#F59E0B" icon={Clock} />
-        <StatCard label="Closed" value={stats.closed} color="#10B981" icon={CheckCircle} />
-        <StatCard label="Total Cost" value={`₹${stats.totalCost.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`} color="#EF4444" icon={IndianRupee} />
+        <StatCard icon={Wrench} label="Total Records" value={stats.total} hint={`${stats.open} open`} index={0} />
+        <StatCard icon={Clock} label="Open" value={stats.open} tone="warning" index={1} />
+        <StatCard icon={CheckCircle} label="Closed" value={stats.closed} tone="success" index={2} />
+        <StatCard icon={Wrench} label="Total Cost" value={`₹${stats.totalCost.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`} tone="danger" index={3} />
       </div>
 
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-4">
-        <div className="relative flex-1 max-w-xs">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-[var(--text-muted)]/40" />
-          <input
-            type="text"
-            placeholder="Search vehicle, service type..."
-            value={filters.search}
-            onChange={(e) => setFilters((f) => ({ ...f, search: e.target.value }))}
-            className="w-full pl-11 pr-4 py-2.5 rounded-xl border border-[var(--card-border)] bg-white outline-none focus:border-[var(--accent)] focus:ring-4 focus:ring-[var(--accent-soft)] transition-all duration-200"
-          />
-        </div>
-        <div className="relative">
-          <Filter className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text-muted)]/40" />
-          <select
-            value={filters.status}
-            onChange={(e) => setFilters((f) => ({ ...f, status: e.target.value }))}
-            className="pl-10 pr-8 py-2.5 rounded-xl border border-[var(--card-border)] bg-white outline-none focus:border-[var(--accent)] transition-all duration-200 appearance-none cursor-pointer"
-          >
-            <option value="">All Status</option>
-            <option value="OPEN">Open</option>
-            <option value="CLOSED">Closed</option>
-          </select>
-        </div>
+        <SearchInput value={search} onChange={setSearch} placeholder="Search vehicle, service type..." />
+        <FilterSelect
+          label="Status"
+          value={statusFilter}
+          onChange={setStatusFilter}
+          options={[
+            { value: '', label: 'All Status' },
+            { value: 'OPEN', label: 'Open' },
+            { value: 'CLOSED', label: 'Closed' },
+          ]}
+        />
       </div>
 
-      {/* Content */}
+      {/* DataTable */}
       {isLoading ? (
-        <div className="flex items-center justify-center py-20">
-          <LoadingSpinner size="lg" />
-        </div>
+        <div className="text-[var(--text-secondary)] py-20 text-center">Loading maintenance records…</div>
       ) : (
-        <MaintenanceTable
-          logs={filteredLogs}
-          onClose={handleClose}
-          canManage={canManage}
+        <DataTable
+          columns={[
+            { key: 'date', header: 'Date', sortValue: (r) => new Date(r.date).getTime(), render: (row) => <span className="text-sm text-[var(--text-primary)]">{new Date(row.date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}</span> },
+            { key: 'vehicle', header: 'Vehicle', sortValue: (r) => r.vehicle?.name || '', render: (row) => <span className="text-sm text-[var(--text-primary)]">{row.vehicle?.name || '—'}</span> },
+            { key: 'serviceType', header: 'Service Type', sortValue: (r) => r.serviceType || '', render: (row) => <span className="text-sm text-[var(--text-primary)]">{row.serviceType}</span> },
+            { key: 'cost', header: 'Cost', align: 'right', sortValue: (r) => r.cost || 0, render: (row) => <span className="text-sm font-semibold text-[var(--text-primary)] tabular-nums">₹{(row.cost || 0).toLocaleString('en-IN')}</span> },
+            { key: 'status', header: 'Status', sortValue: (r) => r.status || '', render: (row) => <StatusBadge status={row.status} /> },
+          ]}
+          data={filteredLogs}
+          rowKey={(row) => row._id}
+          renderActions={canManage ? (row) => row.status === 'OPEN' ? (
+            <button
+              onClick={(e) => { e.stopPropagation(); handleClose(row._id); }}
+              className="px-3 py-1.5 rounded-xl text-xs font-semibold text-[var(--status-success)] bg-[var(--status-success-soft)] hover:opacity-80 transition-colors"
+            >
+              Close
+            </button>
+          ) : undefined : undefined}
+          emptyState={{ title: 'No maintenance records', hint: 'Try adjusting your search or filters.' }}
+          footerLabel={`${filteredLogs.length} record${filteredLogs.length !== 1 ? 's' : ''}`}
         />
       )}
 
-      {/* Add Modal */}
       {showAddModal && (
         <AddMaintenanceModal
           onClose={() => setShowAddModal(false)}

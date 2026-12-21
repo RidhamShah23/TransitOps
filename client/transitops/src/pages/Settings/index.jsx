@@ -1,9 +1,8 @@
-import { useState, useCallback } from 'react';
-import { useAuth } from '../../context/AuthContext';
+import { useState } from 'react';
+import { useAuth } from '../../hooks/useAuth';
 import { apiClient } from '../../services/api';
 import { toast } from 'sonner';
 import {
-  Settings as SettingsIcon,
   Lock,
   User,
   Mail,
@@ -11,10 +10,8 @@ import {
   Eye,
   EyeOff,
   Save,
-  AlertCircle,
   Check,
   Shield,
-  ChevronRight,
   Users,
   Activity,
 } from 'lucide-react';

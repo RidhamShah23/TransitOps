@@ -25,8 +25,8 @@ const resolveVehicleIds = async (q: Record<string, any>): Promise<any[] | null> 
 // ==========================================
 export const getDashboardKPIs = async (c: any) => {
   try {
-    const q: Record<string, any> = {};
-    c.req.query().forEach((v: any, k: string) => { if (v !== undefined) q[k] = v; });
+    // Hono's c.req.query() returns a record of all query params
+    const q: Record<string, any> = { ...c.req.query() };
 
     // Optional vehicle filters (type/status/region) apply to vehicle KPIs
     // and to the trip KPIs (trips are then filtered to those vehicles).
@@ -215,8 +215,8 @@ export const getAnalytics = async (c: any) => {
 // ==========================================
 export const getVehicleStatusDistribution = async (c: any) => {
   try {
-    const q: Record<string, any> = {};
-    c.req.query().forEach((v: any, k: string) => { if (v !== undefined) q[k] = v; });
+    // Hono's c.req.query() returns a record of all query params
+    const q: Record<string, any> = { ...c.req.query() };
     const vehicleIds = await resolveVehicleIds(q);
     const filter = vehicleIds ? { vehicle: { $in: vehicleIds } } : {};
     const distribution = await Vehicle.aggregate([
@@ -234,8 +234,8 @@ export const getVehicleStatusDistribution = async (c: any) => {
 // ==========================================
 export const getTripStatusDistribution = async (c: any) => {
   try {
-    const q: Record<string, any> = {};
-    c.req.query().forEach((v: any, k: string) => { if (v !== undefined) q[k] = v; });
+    // Hono's c.req.query() returns a record of all query params
+    const q: Record<string, any> = { ...c.req.query() };
     const vehicleIds = await resolveVehicleIds(q);
     const tripQuery = vehicleIds ? { vehicle: { $in: vehicleIds } } : {};
     const trips = await Trip.find(tripQuery).select('status');

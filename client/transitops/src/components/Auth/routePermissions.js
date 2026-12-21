@@ -1,4 +1,4 @@
-import { ROLES } from '../../context/AuthContext';
+import { ROLES } from '../../constants/roles';
 
 // Role-based route helpers
 export const adminRoutes = [ROLES.ADMIN];
