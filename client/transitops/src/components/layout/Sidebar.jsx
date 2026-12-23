@@ -48,7 +48,7 @@ const menuItems = [
   },
 ];
 
-const Sidebar = () => {
+const Sidebar = ({ mobileOpen = false, onClose = () => {} }) => {
   const { user, logout, hasPermission } = useAuth();
   const location = useLocation();
 
@@ -75,7 +75,17 @@ const Sidebar = () => {
   const visibleSections = getVisibleSections();
 
   return (
-    <aside className="w-64 bg-[#18271d] text-white flex flex-col flex-shrink-0">
+    <>
+      {/* Mobile backdrop */}
+      {mobileOpen && (
+        <div className="fixed inset-0 bg-black/50 z-40 lg:hidden animate-fade-in" onClick={onClose} aria-hidden="true" />
+      )}
+    <aside
+      className={`fixed inset-y-0 left-0 z-50 w-64 bg-[#14231a] text-white flex flex-col flex-shrink-0 transform transition-transform duration-300 lg:static lg:translate-x-0 ${
+        mobileOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
+      }`}
+      aria-label="Primary navigation"
+    >
       {/* Logo */}
       <div className="px-6 pt-8 pb-6">
         <div className="flex items-center gap-3">
@@ -107,6 +117,7 @@ const Sidebar = () => {
                   <NavLink
                     key={item.name}
                     to={item.path}
+                    onClick={onClose}
                     className={({ isActive: active }) =>
                       `group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-200 relative ${
                         active
@@ -155,6 +166,7 @@ const Sidebar = () => {
         </div>
       )}
     </aside>
+    </>
   );
 };
 

@@ -23,6 +23,9 @@ export interface IVehicle extends Document {
   capacity: number;
   odometer: number;
   acqCost: number;
+  // Optional operating region (e.g. "West"). Existing vehicles without one
+  // simply do not appear in region-filtered views.
+  region?: string;
   status: typeof VEHICLE_STATUS[number];
 }
 
@@ -92,6 +95,7 @@ const vehicleSchema = new Schema<IVehicle>({
   capacity: { type: Number, required: true },
   odometer: { type: Number, default: 0 },
   acqCost: { type: Number, required: true },
+  region: { type: String, trim: true },
   status: { type: String, enum: VEHICLE_STATUS, default: 'AVAILABLE' }
 }, { timestamps: true });
 

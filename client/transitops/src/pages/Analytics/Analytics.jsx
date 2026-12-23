@@ -23,7 +23,14 @@ import {
   LineChart, Line,
 } from 'recharts';
 import LoadingSpinner from '../../components/ui/LoadingSpinner';
+import ProgressBar from '../../components/ui/ProgressBar';
 import StatCard from '../../components/dashboard/StatCard';
+import StatusBadge from '../../components/StatusBadge';
+import { SortableTh } from '../../components/ui/sorting';
+import { useTableSort } from '../../components/ui/useTableSort';
+import { ShowMoreButton } from '../../components/ui/ShowMore';
+import { useVisibleCount } from '../../components/ui/useVisibleCount';
+import { formatCurrency, formatDate } from '../../utils/format';
 
 const PIE_COLORS = ['#729969', '#3B82F6', '#F59E0B', '#EF4444', '#8B5CF6', '#6B7280', '#10B981'];
 const CHART_COLORS = ['#729969', '#3B82F6', '#F59E0B', '#EF4444', '#8B5CF6', '#10B981'];
@@ -178,12 +185,14 @@ const Analytics = () => {
     color: PIE_COLORS[['AVAILABLE', 'ON_TRIP', 'OFF_DUTY', 'SUSPENDED'].indexOf(d._id) % PIE_COLORS.length],
   }));
 
+  // Charts label their subset honestly ("Top 10"); the full sortable tables
+  // below always cover every vehicle/driver in the dataset.
   const costData = (analytics?.vehicleDetails || []).map((v) => ({
     name: v.name || v.regNo,
     cost: v.operationalCost,
     efficiency: v.fuelEfficiency || 0,
     roi: v.roi || 0,
-  })).sort((a, b) => b.cost - a.cost).slice(0, 8);
+  })).sort((a, b) => b.cost - a.cost).slice(0, 10);
 
   const topCostlyData = (analytics?.topCostliestVehicles || []).map((v) => ({
     name: v.name || v.regNo,
@@ -193,17 +202,23 @@ const Analytics = () => {
   const expensePieData = expenseBreakdown ? [
     { name: 'Fuel', value: expenseBreakdown.fuelCost || 0, color: '#F59E0B' },
     { name: 'Toll', value: expenseBreakdown.toll || 0, color: '#3B82F6' },
+    { name: 'Maintenance', value: expenseBreakdown.maintenance || 0, color: '#EF4444' },
     { name: 'Misc', value: expenseBreakdown.other || 0, color: '#8B5CF6' },
-  ] : [];
+  ].filter((d) => d.value > 0) : [];
 
   const efficiencyData = (analytics?.vehicleDetails || [])
     .filter((v) => v.fuelEfficiency > 0)
     .sort((a, b) => b.fuelEfficiency - a.fuelEfficiency)
-    .slice(0, 6)
+    .slice(0, 10)
     .map((v) => ({
       name: v.name || v.regNo,
       efficiency: v.fuelEfficiency,
     }));
+
+  const driverTripData = (analytics?.driverDetails || [])
+    .map((d) => ({ name: d.name, trips: d.completedTrips || 0, distance: d.totalDistance || 0 }))
+    .sort((a, b) => b.trips - a.trips)
+    .slice(0, 10);
 
   // CSV Export functionality
   const exportToCSV = (data, filename) => {
@@ -258,6 +273,21 @@ const Analytics = () => {
           })), 'vehicle_costs');
         }
         break;
+      case 'drivers':
+        if (analytics?.driverDetails?.length > 0) {
+          exportToCSV(analytics.driverDetails.map((d) => ({
+            Driver: d.name,
+            License: d.licenseNo,
+            Category: d.category,
+            Status: d.status,
+            Safety: d.safetyStatus,
+            Completed_Trips: d.completedTrips,
+            Total_Trips: d.totalTrips,
+            Distance_km: d.totalDistance,
+            Revenue: d.totalRevenue,
+          })), 'driver_analysis');
+        }
+        break;
       case 'financial':
         if (analytics?.vehicleDetails) {
           exportToCSV(analytics.vehicleDetails.map(v => ({
@@ -307,14 +337,28 @@ const Analytics = () => {
 
       {/* KPI Cards */}
       {kpis && (
-        <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-4">
-          <StatCard icon={Truck} label="Total Vehicles" value={kpis.totalVehicles} />
-          <StatCard icon={Activity} label="Active" value={kpis.activeVehicles} />
-          <StatCard icon={TrendingUp} label="Available" value={kpis.availableVehicles} />
-          <StatCard icon={Wrench} label="In Shop" value={kpis.inShopVehicles} />
-          <StatCard icon={Route} label="Active Trips" value={kpis.activeTrips} />
-          <StatCard icon={Clock} label="Pending" value={kpis.pendingTrips} />
-          <StatCard icon={TrendingUp} label="Utilization" value={`${kpis.fleetUtilization}%`} />
+        <div className="grid grid-cols-2 md:grid-cols-4 2xl:grid-cols-7 gap-4">
+          <StatCard icon={Truck} label="Total Vehicles" value={kpis.totalVehicles} tone="brand" sub="Registered fleet" />
+          <StatCard
+            icon={Activity}
+            label="Active"
+            value={kpis.activeVehicles}
+            tone="blue"
+            sub={kpis.totalVehicles > 0 ? `${Math.round((kpis.activeVehicles / kpis.totalVehicles) * 100)}% of fleet` : 'On trip now'}
+            progress={kpis.totalVehicles > 0 ? (kpis.activeVehicles / kpis.totalVehicles) * 100 : 0}
+          />
+          <StatCard icon={TrendingUp} label="Available" value={kpis.availableVehicles} tone="green" sub="Ready to dispatch" />
+          <StatCard icon={Wrench} label="In Shop" value={kpis.inShopVehicles} tone="amber" sub="Under maintenance" />
+          <StatCard icon={Route} label="Active Trips" value={kpis.activeTrips} tone="blue" sub="Dispatched now" />
+          <StatCard icon={Clock} label="Pending" value={kpis.pendingTrips} tone="gray" sub="Drafts awaiting dispatch" />
+          <StatCard
+            icon={TrendingUp}
+            label="Utilization"
+            value={`${kpis.fleetUtilization}%`}
+            tone="brand"
+            sub="Fleet on trip share"
+            progress={kpis.fleetUtilization}
+          />
         </div>
       )}
 
@@ -352,6 +396,17 @@ const Analytics = () => {
         >
           <DollarSign className="w-4 h-4" />
           Financial
+        </button>
+        <button
+          onClick={() => setActiveTab('drivers')}
+          className={`flex items-center gap-2 px-5 py-2.5 rounded-xl font-medium text-sm transition-all duration-200 ${
+            activeTab === 'drivers'
+              ? 'bg-white text-[var(--color-brand-700)] shadow-sm'
+              : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+          }`}
+        >
+          <Users className="w-4 h-4" />
+          Drivers
         </button>
       </div>
 
@@ -537,7 +592,7 @@ const Analytics = () => {
       {activeTab === 'vehicles' && (
         <div className="space-y-6">
           {/* Operational Cost by Vehicle */}
-          <ChartCard title="Operational Cost by Vehicle" icon={Truck}>
+          <ChartCard title="Top 10 Vehicles by Operational Cost" icon={Truck}>
             {costData.length > 0 ? (
               <ResponsiveContainer width="100%" height={Math.max(300, costData.length * 50)}>
                 <BarChart data={costData} layout="vertical" margin={{ left: 80, right: 30 }}>
@@ -554,7 +609,7 @@ const Analytics = () => {
           </ChartCard>
 
           {/* Fuel Efficiency */}
-          <ChartCard title="Fuel Efficiency (km/L)" icon={Fuel}>
+          <ChartCard title="Top 10 Fuel Efficiency (km/L)" icon={Fuel}>
             {efficiencyData.length > 0 ? (
               <ResponsiveContainer width="100%" height={Math.max(300, efficiencyData.length * 50)}>
                 <BarChart data={efficiencyData} layout="vertical" margin={{ left: 80, right: 30 }}>
@@ -581,12 +636,12 @@ const Analytics = () => {
                     </div>
                     <div className="flex-1">
                       <p className="text-sm font-medium text-[var(--text-main)]">{v.name}</p>
-                      <div className="w-full h-2 rounded-full bg-[var(--card-border)] mt-1.5 overflow-hidden">
-                        <div
-                          className="h-full rounded-full bg-gradient-to-r from-red-400 to-red-600 transition-all duration-500"
-                          style={{ width: `${Math.min(100, (v.cost / Math.max(...topCostlyData.map((x) => x.cost))) * 100)}%` }}
-                        />
-                      </div>
+                      <ProgressBar
+                        value={Math.min(100, (v.cost / Math.max(...topCostlyData.map((x) => x.cost))) * 100)}
+                        tone="red"
+                        label={`${v.name} relative cost`}
+                        className="mt-2"
+                      />
                     </div>
                     <span className="text-sm font-bold text-red-500">{formatCurrency(v.cost)}</span>
                   </div>
@@ -599,17 +654,67 @@ const Analytics = () => {
         </div>
       )}
 
+      {activeTab === 'drivers' && (
+        <div className="space-y-6">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <StatCard icon={Users} label="Total Drivers" value={(analytics?.driverDetails || []).length} tone="brand" sub="Full roster" />
+            <StatCard
+              icon={Route}
+              label="Completed Trips"
+              value={(analytics?.driverDetails || []).reduce((s, d) => s + (d.completedTrips || 0), 0)}
+              tone="green"
+              sub="Across all drivers"
+            />
+            <StatCard
+              icon={Activity}
+              label="Distance Covered"
+              value={`${((analytics?.driverDetails || []).reduce((s, d) => s + (d.totalDistance || 0), 0)).toLocaleString('en-IN')} km`}
+              tone="blue"
+              sub="Completed trips"
+            />
+            <StatCard
+              icon={AlertTriangle}
+              label="Expired Licenses"
+              value={(analytics?.driverDetails || []).filter((d) => new Date(d.expiry) < new Date()).length}
+              tone="red"
+              sub="Cannot be assigned"
+            />
+          </div>
+
+          <ChartCard title="Top 10 Drivers by Completed Trips" icon={Users}>
+            {driverTripData.length > 0 && driverTripData.some((d) => d.trips > 0) ? (
+              <ResponsiveContainer width="100%" height={Math.max(280, driverTripData.length * 44)}>
+                <BarChart data={driverTripData} layout="vertical" margin={{ left: 90, right: 30 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--card-border)" />
+                  <XAxis type="number" tick={{ fontSize: 12, fill: 'var(--text-tertiary)' }} allowDecimals={false} />
+                  <YAxis type="category" dataKey="name" tick={{ fontSize: 11, fill: 'var(--text-secondary)' }} width={90} />
+                  <Tooltip content={<CustomTooltip />} />
+                  <Bar dataKey="trips" name="Completed trips" fill="#16a34a" radius={[0, 4, 4, 0]} />
+                  <Bar dataKey="distance" name="Distance (km)" fill="#3b82f6" radius={[0, 4, 4, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            ) : (
+              <EmptyChart message="No completed trips recorded for drivers yet" />
+            )}
+          </ChartCard>
+
+          <ChartCard title="All Drivers — Trip Performance" icon={Users}>
+            <DriverAnalyticsTable drivers={analytics?.driverDetails || []} />
+          </ChartCard>
+        </div>
+      )}
+
       {activeTab === 'financial' && (
         <div className="space-y-6">
           {/* Overall Cost Summary */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <StatCard icon={Activity} label="Overall Operational Cost" value={formatCurrency(analytics?.overallOperationalCost || 0)} />
-            <StatCard icon={Truck} label="Total Fleet Value" value={formatCurrency((analytics?.vehicleDetails || []).reduce((s, v) => s + (v.acqCost || 0), 0))} />
-            <StatCard icon={TrendingUp} label="Avg ROI" value={analytics?.vehicleDetails?.length > 0 ? `${(analytics.vehicleDetails.reduce((s, v) => s + (v.roi || 0), 0) / analytics.vehicleDetails.length).toFixed(1)}%` : '0%'} />
+            <StatCard icon={Activity} label="Overall Operational Cost" value={formatCurrency(analytics?.overallOperationalCost || 0)} tone="red" sub="Fuel + maintenance + expenses, all vehicles" />
+            <StatCard icon={Truck} label="Total Fleet Value" value={formatCurrency((analytics?.vehicleDetails || []).reduce((s, v) => s + (v.acqCost || 0), 0))} tone="brand" sub="Sum of acquisition costs" />
+            <StatCard icon={TrendingUp} label="Avg ROI" value={analytics?.vehicleDetails?.length > 0 ? `${(analytics.vehicleDetails.reduce((s, v) => s + (v.roi || 0), 0) / analytics.vehicleDetails.length).toFixed(1)}%` : '0%'} tone="violet" sub="Mean across all vehicles" />
           </div>
 
           {/* ROI by Vehicle */}
-          <ChartCard title="ROI by Vehicle" icon={TrendingUp}>
+          <ChartCard title="ROI by Vehicle (all vehicles)" icon={TrendingUp}>
             {analytics?.vehicleDetails?.length > 0 ? (
               <ResponsiveContainer width="100%" height={Math.max(300, analytics.vehicleDetails.length * 45)}>
                 <BarChart
@@ -633,47 +738,142 @@ const Analytics = () => {
           </ChartCard>
 
           {/* Per Vehicle Details Table */}
-          <ChartCard title="Vehicle-wise Cost Breakdown" icon={Activity}>
-            {analytics?.vehicleDetails?.length > 0 ? (
-              <div className="overflow-x-auto">
-                <table className="w-full">
-                  <thead>
-                    <tr className="border-b border-[var(--card-border)] bg-[var(--background)]/50">
-                      <th className="table-header">Vehicle</th>
-                      <th className="table-header-right">Acq. Cost</th>
-                      <th className="table-header-right">Op. Cost</th>
-                      <th className="table-header-right">Fuel Eff.</th>
-                      <th className="table-header-right">ROI</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[var(--card-border)]">
-                    {analytics.vehicleDetails.map((v) => (
-                      <tr key={v.vehicleId} className="hover:bg-[var(--background)]/40 transition-colors">
-                        <td className="table-cell">
-                          <span className="text-sm font-medium text-[var(--text-primary)]">{v.name || v.regNo}</span>
-                        </td>
-                        <td className="table-cell text-right text-sm text-[var(--text-secondary)] tabular-nums">{formatCurrency(v.acqCost)}</td>
-                        <td className="table-cell text-right text-sm font-semibold text-[var(--text-primary)] tabular-nums">{formatCurrency(v.operationalCost)}</td>
-                        <td className="table-cell text-right text-sm text-[var(--text-tertiary)] tabular-nums">{v.fuelEfficiency} km/L</td>
-                        <td className="table-cell text-right">
-                          <span className={`text-sm font-semibold ${v.roi >= 0 ? 'text-[var(--status-success)]' : 'text-[var(--status-danger)]'}`}>
-                            {v.roi}%
-                          </span>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            ) : (
-              <EmptyChart message="No vehicle detail data" />
-            )}
+          <ChartCard title="Vehicle-wise Cost Breakdown (all vehicles)" icon={Activity}>
+            <VehicleCostTable vehicles={analytics?.vehicleDetails || []} />
           </ChartCard>
         </div>
       )}
     </div>
   );
 };
+
+/** Full-fleet vehicle cost table: sortable headers + incremental show-more. */
+const VehicleCostTable = ({ vehicles }) => {
+  const accessors = {
+    name: (v) => v.name || v.regNo,
+    regNo: (v) => v.regNo,
+    type: (v) => v.type,
+    region: (v) => v.region,
+    acqCost: (v) => v.acqCost,
+    operationalCost: (v) => v.operationalCost,
+    fuelEfficiency: (v) => v.fuelEfficiency,
+    roi: (v) => v.roi,
+    totalRevenue: (v) => v.totalRevenue,
+  };
+  const { sorted, sort, toggleSort } = useTableSort(vehicles, accessors);
+  const { visible, hasMore, remaining, showMore } = useVisibleCount(sorted, 10);
+
+  if (!vehicles.length) return <EmptyChart message="No vehicle detail data" />;
+
+  return (
+    <div>
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[820px]">
+          <thead>
+            <tr className="border-b border-[var(--card-border)] bg-[var(--background)]/60">
+              <SortableTh sortKey="name" sort={sort} onSort={toggleSort}>Vehicle</SortableTh>
+              <SortableTh sortKey="type" sort={sort} onSort={toggleSort}>Type / Region</SortableTh>
+              <SortableTh sortKey="acqCost" sort={sort} onSort={toggleSort} align="right">Acq. Cost</SortableTh>
+              <SortableTh sortKey="operationalCost" sort={sort} onSort={toggleSort} align="right">Op. Cost</SortableTh>
+              <SortableTh sortKey="fuelEfficiency" sort={sort} onSort={toggleSort} align="right">Fuel Eff.</SortableTh>
+              <SortableTh sortKey="totalRevenue" sort={sort} onSort={toggleSort} align="right">Revenue</SortableTh>
+              <SortableTh sortKey="roi" sort={sort} onSort={toggleSort} align="right">ROI</SortableTh>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-[var(--card-border)]">
+            {visible.map((v) => (
+              <tr key={v.vehicleId} className="hover:bg-[var(--color-brand-50)]/50 transition-colors">
+                <td className="table-cell">
+                  <span className="text-sm font-semibold text-[var(--text-primary)]">{v.name || v.regNo}</span>
+                  <span className="block text-xs font-mono text-[var(--text-tertiary)] mt-0.5">{v.regNo}</span>
+                </td>
+                <td className="table-cell">
+                  <span className="text-sm text-[var(--text-secondary)]">{v.type || '—'}</span>
+                  {v.region && <span className="block text-xs text-[var(--text-tertiary)]">{v.region}</span>}
+                </td>
+                <td className="table-cell text-right text-sm text-[var(--text-secondary)] tabular-nums">{formatCurrency(v.acqCost)}</td>
+                <td className="table-cell text-right text-sm font-semibold text-[var(--text-primary)] tabular-nums">{formatCurrency(v.operationalCost)}</td>
+                <td className="table-cell text-right text-sm text-[var(--text-secondary)] tabular-nums">{v.fuelEfficiency ? `${v.fuelEfficiency} km/L` : '—'}</td>
+                <td className="table-cell text-right text-sm text-[var(--text-secondary)] tabular-nums">{formatCurrency(v.totalRevenue)}</td>
+                <td className="table-cell text-right">
+                  <span className={`text-sm font-bold tabular-nums ${v.roi >= 0 ? 'text-[var(--status-success)]' : 'text-[var(--status-danger)]'}`}>
+                    {v.roi}%
+                  </span>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <ShowMoreButton hasMore={hasMore} remaining={remaining} shown={visible.length} total={vehicles.length} onShowMore={showMore} noun="vehicles" />
+    </div>
+  );
+};
+
+/** Full-roster driver performance table. */
+const DriverAnalyticsTable = ({ drivers }) => {
+  const accessors = {
+    name: (d) => d.name,
+    licenseNo: (d) => d.licenseNo,
+    expiry: (d) => d.expiry,
+    completedTrips: (d) => d.completedTrips,
+    totalDistance: (d) => d.totalDistance,
+    totalRevenue: (d) => d.totalRevenue,
+    status: (d) => d.status,
+  };
+  const { sorted, sort, toggleSort } = useTableSort(drivers, accessors);
+  const { visible, hasMore, remaining, showMore } = useVisibleCount(sorted, 10);
+
+  if (!drivers.length) return <EmptyChart message="No driver data available" />;
+
+  return (
+    <div>
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[860px]">
+          <thead>
+            <tr className="border-b border-[var(--card-border)] bg-[var(--background)]/60">
+              <SortableTh sortKey="name" sort={sort} onSort={toggleSort}>Driver</SortableTh>
+              <SortableTh sortKey="licenseNo" sort={sort} onSort={toggleSort}>License</SortableTh>
+              <SortableTh sortKey="expiry" sort={sort} onSort={toggleSort}>Expiry</SortableTh>
+              <SortableTh sortKey="completedTrips" sort={sort} onSort={toggleSort} align="right">Completed</SortableTh>
+              <SortableTh sortKey="totalDistance" sort={sort} onSort={toggleSort} align="right">Distance</SortableTh>
+              <SortableTh sortKey="totalRevenue" sort={sort} onSort={toggleSort} align="right">Revenue</SortableTh>
+              <SortableTh sortKey="status" sort={sort} onSort={toggleSort}>Status</SortableTh>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-[var(--card-border)]">
+            {visible.map((d) => {
+              const expired = new Date(d.expiry) < new Date();
+              return (
+                <tr key={d.driverId} className="hover:bg-[var(--color-brand-50)]/50 transition-colors">
+                  <td className="table-cell">
+                    <span className="text-sm font-semibold text-[var(--text-primary)]">{d.name}</span>
+                    <span className="block text-xs text-[var(--text-tertiary)]">{d.category} · {d.safetyStatus}</span>
+                  </td>
+                  <td className="table-cell">
+                    <code className="text-[13px] font-mono text-[var(--text-secondary)]">{d.licenseNo}</code>
+                  </td>
+                  <td className="table-cell">
+                    <span className={`text-sm tabular-nums ${expired ? 'text-red-600 font-semibold' : 'text-[var(--text-secondary)]'}`}>
+                      {formatDate(d.expiry)}{expired ? ' (expired)' : ''}
+                    </span>
+                  </td>
+                  <td className="table-cell text-right text-sm font-semibold text-[var(--text-primary)] tabular-nums">{d.completedTrips}</td>
+                  <td className="table-cell text-right text-sm text-[var(--text-secondary)] tabular-nums">{formatNumberSafe(d.totalDistance)} km</td>
+                  <td className="table-cell text-right text-sm text-[var(--text-secondary)] tabular-nums">{formatCurrency(d.totalRevenue)}</td>
+                  <td className="table-cell"><StatusBadge status={d.status} /></td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      <ShowMoreButton hasMore={hasMore} remaining={remaining} shown={visible.length} total={drivers.length} onShowMore={showMore} noun="drivers" />
+    </div>
+  );
+};
+
+const formatNumberSafe = (n) => new Intl.NumberFormat('en-IN').format(n || 0);
 
 const KpiCard = ({ icon: Icon, label, value }) => (
   <StatCard icon={Icon} label={label} value={value} />

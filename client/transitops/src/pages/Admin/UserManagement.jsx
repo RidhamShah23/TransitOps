@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { adminAPI } from '../../services/api';
 import { toast } from 'sonner';
 import {
@@ -15,6 +16,13 @@ import {
   Clock,
 } from 'lucide-react';
 import LoadingSpinner from '../../components/ui/LoadingSpinner';
+import StatCard from '../../components/dashboard/StatCard';
+import StatusBadge from '../../components/StatusBadge';
+import Modal from '../../components/ui/Modal';
+import { SortableTh } from '../../components/ui/sorting';
+import { useTableSort } from '../../components/ui/useTableSort';
+import { ShowMoreButton } from '../../components/ui/ShowMore';
+import { useVisibleCount } from '../../components/ui/useVisibleCount';
 
 const formatDate = (dateStr) => {
   if (!dateStr) return '—';
@@ -30,12 +38,18 @@ const statusConfig = {
 };
 
 const AdminUserManagement = () => {
+  const [searchParams] = useSearchParams();
   const [users, setUsers] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [roleFilter, setRoleFilter] = useState('');
-  const [statusFilter, setStatusFilter] = useState('');
+  // Honour ?status=PENDING deep links (e.g. from the Admin overview inbox card).
+  const [statusFilter, setStatusFilter] = useState(() => {
+    const s = searchParams.get('status');
+    return ['APPROVED', 'PENDING', 'REJECTED'].includes(s) ? s : '';
+  });
   const [editingUser, setEditingUser] = useState(null);
+  const [confirmAction, setConfirmAction] = useState(null); // { type: 'reject'|'delete', user }
 
   const fetchUsers = useCallback(async () => {
     setIsLoading(true);
@@ -62,6 +76,14 @@ const AdminUserManagement = () => {
     return matchesSearch && matchesRole && matchesStatus;
   });
 
+  const { sorted: sortedUsers, sort, toggleSort } = useTableSort(filteredUsers, {
+    name: (u) => u.name,
+    role: (u) => u.role,
+    approvalStatus: (u) => u.approvalStatus,
+    createdAt: (u) => u.createdAt,
+  });
+  const { visible: visibleUsers, hasMore, remaining, showMore } = useVisibleCount(sortedUsers, 10);
+
   const handleApprove = async (userId) => {
     try {
       const response = await adminAPI.approveUser(userId);
@@ -74,7 +96,7 @@ const AdminUserManagement = () => {
 
   const handleReject = async (userId) => {
     try {
-      const response = await adminAPI.rejectUser(userId);
+      await adminAPI.rejectUser(userId);
       toast.success('User rejected');
       fetchUsers();
     } catch (err) {
@@ -82,8 +104,7 @@ const AdminUserManagement = () => {
     }
   };
 
-  const handleDelete = async (userId, userName) => {
-    if (!confirm(`Are you sure you want to delete ${userName}? This action cannot be undone.`)) return;
+  const handleDelete = async (userId) => {
     try {
       await adminAPI.deleteUser(userId);
       toast.success('User deleted successfully');
@@ -91,6 +112,14 @@ const AdminUserManagement = () => {
     } catch (err) {
       toast.error(err.response?.data?.error || 'Failed to delete user');
     }
+  };
+
+  const executeConfirm = async () => {
+    if (!confirmAction) return;
+    const { type, user } = confirmAction;
+    setConfirmAction(null);
+    if (type === 'reject') await handleReject(user._id);
+    else await handleDelete(user._id);
   };
 
   const handleSaveEdit = async (userId, data) => {
@@ -142,23 +171,46 @@ const AdminUserManagement = () => {
           icon={Users}
           label="Total Users"
           value={users.length}
+          tone="brand"
+          sub="All registered accounts"
         />
         <StatCard
           icon={UserCheck}
           label="Approved"
           value={users.filter(u => u.approvalStatus === 'APPROVED').length}
+          tone="green"
+          sub={users.length ? `${Math.round((users.filter(u => u.approvalStatus === 'APPROVED').length / users.length) * 100)}% of accounts` : 'Can sign in'}
+          progress={users.length ? (users.filter(u => u.approvalStatus === 'APPROVED').length / users.length) * 100 : 0}
         />
         <StatCard
           icon={Clock}
           label="Pending"
           value={users.filter(u => u.approvalStatus === 'PENDING').length}
+          tone="amber"
+          sub="Awaiting your review"
         />
         <StatCard
           icon={UserX}
           label="Rejected"
           value={users.filter(u => u.approvalStatus === 'REJECTED').length}
+          tone="red"
+          sub="Denied access"
         />
       </div>
+
+      {users.some(u => u.approvalStatus === 'PENDING') && (
+        <button
+          type="button"
+          onClick={() => setStatusFilter('PENDING')}
+          className="w-full flex items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-5 py-3.5 text-left hover:bg-amber-100/70 transition-colors"
+        >
+          <span className="flex items-center gap-2.5 text-sm font-semibold text-amber-800">
+            <Clock className="w-4 h-4 shrink-0" />
+            {users.filter(u => u.approvalStatus === 'PENDING').length} registration{users.filter(u => u.approvalStatus === 'PENDING').length !== 1 ? 's' : ''} awaiting review
+          </span>
+          <span className="text-sm font-bold text-amber-800">Review pending →</span>
+        </button>
+      )}
 
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-4 p-4 bg-white rounded-2xl border border-[var(--card-border)] shadow-sm">
@@ -207,16 +259,16 @@ const AdminUserManagement = () => {
         <div className="overflow-x-auto">
           <table className="w-full">
             <thead>
-              <tr className="border-b border-[var(--card-border)] bg-[var(--background)]/50">
-                <th className="table-header">User</th>
-                <th className="table-header">Role</th>
-                <th className="table-header">Status</th>
-                <th className="table-header">Created</th>
+              <tr className="border-b border-[var(--card-border)] bg-[var(--background)]/60">
+                <SortableTh sortKey="name" sort={sort} onSort={toggleSort}>User</SortableTh>
+                <SortableTh sortKey="role" sort={sort} onSort={toggleSort}>Role</SortableTh>
+                <SortableTh sortKey="approvalStatus" sort={sort} onSort={toggleSort}>Status</SortableTh>
+                <SortableTh sortKey="createdAt" sort={sort} onSort={toggleSort}>Created</SortableTh>
                 <th className="table-header-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--card-border)]">
-              {filteredUsers.length === 0 ? (
+              {visibleUsers.length === 0 ? (
                 <tr>
                   <td className="px-6 py-12 text-center" colSpan={5}>
                     <div className="space-y-3">
@@ -231,9 +283,8 @@ const AdminUserManagement = () => {
                   </td>
                 </tr>
               ) : (
-                filteredUsers.map((user) => {
+                visibleUsers.map((user) => {
                   const config = statusConfig[user.approvalStatus] || statusConfig.PENDING;
-                  const StatusIcon = config.icon;
                   const isAdmin = user.role === 'ADMIN';
                   const isEditing = editingUser?.id === user._id;
 
@@ -277,10 +328,7 @@ const AdminUserManagement = () => {
                         )}
                       </td>
                       <td className="table-cell">
-                        <span className={`badge ${config.className}`}>
-                          <StatusIcon className="w-3 h-3" />
-                          {config.label}
-                        </span>
+                        <StatusBadge status={user.approvalStatus} label={config.label} />
                       </td>
                       <td className="table-cell text-[var(--text-tertiary)]">
                         {formatDate(user.createdAt)}
@@ -316,9 +364,10 @@ const AdminUserManagement = () => {
                                     <UserCheck className="w-4 h-4" />
                                   </button>
                                   <button
-                                    onClick={() => handleReject(user._id)}
+                                    onClick={() => setConfirmAction({ type: 'reject', user })}
                                     className="p-2 rounded-xl text-[var(--status-danger)] hover:bg-[var(--status-danger-soft)] transition-colors"
-                                    title="Reject"
+                                    title="Reject registration"
+                                    aria-label={`Reject ${user.name}`}
                                   >
                                     <UserX className="w-4 h-4" />
                                   </button>
@@ -335,9 +384,10 @@ const AdminUserManagement = () => {
                               )}
                               {!isAdmin && (
                                 <button
-                                  onClick={() => handleDelete(user._id, user.name)}
+                                  onClick={() => setConfirmAction({ type: 'delete', user })}
                                   className="p-2 rounded-xl text-[var(--status-danger)] hover:bg-[var(--status-danger-soft)] transition-colors"
-                                  title="Delete"
+                                  title="Remove user"
+                                  aria-label={`Remove ${user.name}`}
                                 >
                                   <Trash2 className="w-4 h-4" />
                                 </button>
@@ -353,26 +403,52 @@ const AdminUserManagement = () => {
             </tbody>
           </table>
         </div>
-        <div className="px-6 py-3 border-t border-[var(--card-border)] bg-[var(--background)]/30 text-sm text-[var(--text-tertiary)]">
-          Showing {filteredUsers.length} of {users.length} user{users.length !== 1 ? 's' : ''}
-        </div>
+        <ShowMoreButton
+          hasMore={hasMore}
+          remaining={remaining}
+          shown={visibleUsers.length}
+          total={filteredUsers.length}
+          onShowMore={showMore}
+          noun={filteredUsers.length === users.length ? 'users' : 'matching users'}
+        />
       </div>
+
+      {/* Confirmation for destructive actions */}
+      {confirmAction && (
+        <Modal
+          onClose={() => setConfirmAction(null)}
+          icon={AlertCircle}
+          title={confirmAction.type === 'reject' ? 'Reject Registration?' : 'Remove User?'}
+          subtitle={
+            confirmAction.type === 'reject'
+              ? `${confirmAction.user.name} (${confirmAction.user.email}) will be marked rejected and will not be able to sign in.`
+              : `${confirmAction.user.name} (${confirmAction.user.email}) will be permanently deleted. This cannot be undone.`
+          }
+          maxWidth="max-w-md"
+          footer={
+            <div className="flex gap-3">
+              <button type="button" onClick={() => setConfirmAction(null)} className="btn-secondary flex-1 justify-center">
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={executeConfirm}
+                className="flex-1 inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-red-600 text-white text-sm font-semibold hover:bg-red-500 transition-colors focus-visible:outline-2 focus-visible:outline-red-600"
+              >
+                {confirmAction.type === 'reject' ? 'Reject User' : 'Remove User'}
+              </button>
+            </div>
+          }
+        >
+          <p className="px-6 py-5 text-sm text-[var(--text-secondary)]">
+            {confirmAction.type === 'reject'
+              ? 'You can approve this account later from the user list if the details are corrected.'
+              : 'Removing a user immediately revokes their access, including any active session token.'}
+          </p>
+        </Modal>
+      )}
     </div>
   );
 };
-
-const StatCard = ({ icon: Icon, label, value }) => (
-  <div className="kpi-card">
-    <div className="flex items-center justify-between mb-3">
-      <p className="kpi-label">{label}</p>
-      <div className="kpi-icon-badge">
-        <Icon className="w-5 h-5 text-[var(--color-brand-600)]" />
-      </div>
-    </div>
-    <div className="flex flex-col">
-      <p className="kpi-value tabular-nums">{value}</p>
-    </div>
-  </div>
-);
 
 export default AdminUserManagement;

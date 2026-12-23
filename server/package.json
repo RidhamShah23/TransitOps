@@ -23,6 +23,7 @@
     "dotenv": "^17.4.2",
     "hono": "^4.12.29",
     "jsonwebtoken": "^9.0.3",
-    "mongodb": "^6.3.0"
+    "mongodb": "^6.3.0",
+    "mongoose": "^9.13.6"
   }
 }

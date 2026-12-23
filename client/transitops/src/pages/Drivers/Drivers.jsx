@@ -18,9 +18,11 @@ import {
 } from 'lucide-react';
 import DriverTable from './components/DriverTable';
 import SafetyProfile from './components/SafetyProfile';
+import DriverDetailsDrawer from './components/DriverDetailsDrawer';
 import AddDriverModal from './components/AddDriverModal';
 import LoadingSpinner from '../../components/ui/LoadingSpinner';
 import StatCard from '../../components/dashboard/StatCard';
+import { daysUntil } from '../../utils/format';
 
 const TABS = [
   { id: 'drivers', label: 'Driver List', icon: Users },
@@ -34,10 +36,12 @@ const Drivers = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [showAddModal, setShowAddModal] = useState(false);
   const [editingDriver, setEditingDriver] = useState(null);
+  const [selectedDriver, setSelectedDriver] = useState(null);
   const [filters, setFilters] = useState({ status: '', search: '' });
   const { isFleetManager, isSafetyOfficer, isAdmin } = useAuth();
 
-  const canManage = isFleetManager || isAdmin;
+  // Backend restricts driver mutations to FLEET_MANAGER (Admin read-only).
+  const canManage = isFleetManager;
   const canView = isFleetManager || isSafetyOfficer || isAdmin;
 
   const fetchDrivers = useCallback(async () => {
@@ -81,6 +85,7 @@ const Drivers = () => {
     try {
       await driverAPI.delete(id);
       toast.success('Driver deleted successfully');
+      setSelectedDriver(null);
       fetchDrivers();
     } catch (err) {
       toast.error(err.response?.data?.error || 'Failed to delete driver');
@@ -89,6 +94,7 @@ const Drivers = () => {
 
   const handleEdit = (driver) => {
     setEditingDriver(driver);
+    setSelectedDriver(null);
     setShowAddModal(true);
   };
 
@@ -121,6 +127,11 @@ const Drivers = () => {
     offDuty: drivers.filter((d) => d.status === 'OFF_DUTY').length,
     suspended: drivers.filter((d) => d.status === 'SUSPENDED').length,
     goodSafety: drivers.filter((d) => d.safetyStatus === 'Good').length,
+    expiredLicenses: drivers.filter((d) => new Date(d.expiry) < new Date()).length,
+    expiringSoon: drivers.filter((d) => {
+      const days = daysUntil(d.expiry);
+      return days !== null && days >= 0 && days <= 30;
+    }).length,
   };
 
   if (!canView) {
@@ -161,7 +172,7 @@ const Drivers = () => {
           {canManage && (
             <button
               onClick={() => setShowAddModal(true)}
-              className="flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-gradient-to-r from-[var(--primary)] to-[var(--primary)]/90 text-white font-semibold shadow-lg shadow-[var(--primary)]/20 hover:shadow-xl transition-all duration-200 active:scale-[0.98]"
+              className="btn-primary"
             >
               <UserPlus className="w-5 h-5" />
               Add Driver
@@ -171,12 +182,26 @@ const Drivers = () => {
       </div>
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-        <StatCard icon={Users} label="Total Drivers" value={stats.total} color="#64748b" />
-        <StatCard icon={TrendingUp} label="Available" value={stats.available} color="#10b981" />
-        <StatCard icon={Send} label="On Trip" value={stats.onTrip} color="#3b82f6" />
-        <StatCard icon={Clock} label="Off Duty" value={stats.offDuty} color="#6b7280" />
-        <StatCard icon={ShieldCheck} label="Safe Status" value={stats.goodSafety} color="#16a34a" />
+      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-4">
+        <StatCard icon={Users} label="Total Drivers" value={stats.total} tone="brand" sub="Full roster" />
+        <StatCard
+          icon={TrendingUp}
+          label="Available"
+          value={stats.available}
+          tone="green"
+          sub={stats.total > 0 ? `${Math.round((stats.available / stats.total) * 100)}% of roster` : 'Ready for assignment'}
+          progress={stats.total > 0 ? (stats.available / stats.total) * 100 : 0}
+        />
+        <StatCard icon={Send} label="On Trip" value={stats.onTrip} tone="blue" sub="Currently driving" />
+        <StatCard icon={Clock} label="Off Duty" value={stats.offDuty} tone="gray" sub="Not on duty" />
+        <StatCard icon={ShieldCheck} label="Suspended" value={stats.suspended} tone="red" sub={stats.suspended > 0 ? 'Cannot be assigned' : 'None suspended'} />
+        <StatCard
+          icon={AlertTriangle}
+          label="License Issues"
+          value={stats.expiredLicenses}
+          tone={stats.expiredLicenses > 0 ? 'red' : 'amber'}
+          sub={stats.expiredLicenses > 0 ? `${stats.expiredLicenses} expired licenses` : stats.expiringSoon > 0 ? `${stats.expiringSoon} expiring ≤30 days` : 'All licenses valid'}
+        />
       </div>
 
       {/* Tabs */}
@@ -241,16 +266,27 @@ const Drivers = () => {
               drivers={filteredDrivers}
               onEdit={handleEdit}
               onDelete={handleDelete}
+              onView={setSelectedDriver}
               canManage={canManage}
             />
           )}
           {activeTab === 'safety' && (
             <SafetyProfile
               drivers={filteredDrivers}
+              onSelectDriver={setSelectedDriver}
             />
           )}
         </>
       )}
+
+      {/* Driver detail drawer (shared by List + Safety tabs) */}
+      <DriverDetailsDrawer
+        driver={selectedDriver}
+        onClose={() => setSelectedDriver(null)}
+        onEdit={handleEdit}
+        onDelete={handleDelete}
+        canManage={canManage}
+      />
 
       {/* Add/Edit Modal */}
       {showAddModal && (

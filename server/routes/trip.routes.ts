@@ -14,9 +14,10 @@ export const tripRoutes = new Hono();
 // Apply auth middleware to all trip routes
 tripRoutes.use('/*', authMiddleware);
 
-// GET routes (Admin read-only, Dispatcher & Safety Officer can view)
-tripRoutes.get('/', requireRole('ADMIN', 'DISPATCHER', 'SAFETY_OFFICER'), getTrips);
-tripRoutes.get('/:id', requireRole('ADMIN', 'DISPATCHER', 'SAFETY_OFFICER'), getTripById);
+// GET routes (Admin read-only; Dispatcher, Safety Officer & Fleet Manager can view —
+// the Trips page route guard already admits Fleet Managers, who were 403ing here)
+tripRoutes.get('/', requireRole('ADMIN', 'DISPATCHER', 'SAFETY_OFFICER', 'FLEET_MANAGER'), getTrips);
+tripRoutes.get('/:id', requireRole('ADMIN', 'DISPATCHER', 'SAFETY_OFFICER', 'FLEET_MANAGER'), getTripById);
 
 // POST & Status Change Routes (Dispatcher & Fleet Manager can do this)
 tripRoutes.post('/', requireRole('DISPATCHER', 'FLEET_MANAGER'), createTrip);

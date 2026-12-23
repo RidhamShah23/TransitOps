@@ -1,5 +1,6 @@
-import { useState, useEffect } from 'react';
-import { X, Save } from 'lucide-react';
+import { useState } from 'react';
+import { Save, Loader2, UserPlus } from 'lucide-react';
+import Modal from '../../../components/ui/Modal';
 
 const initialFormState = {
   name: '',
@@ -18,25 +19,24 @@ const inputNormal = "border-[var(--card-border)] focus:border-[var(--accent)]";
 const inputError = "border-red-400 bg-red-50/50";
 
 const AddDriverModal = ({ driver, onClose, onSave }) => {
-  const [formData, setFormData] = useState(initialFormState);
+  // Modal mounts fresh on each open, so initialize from the prop directly.
+  const [formData, setFormData] = useState(() =>
+    driver
+      ? {
+          name: driver.name || '',
+          licenseNo: driver.licenseNo || '',
+          category: driver.category || '',
+          expiry: driver.expiry ? new Date(driver.expiry).toISOString().split('T')[0] : '',
+          contact: driver.contact || '',
+          tripCompleted: driver.tripCompleted || 0,
+          safetyStatus: driver.safetyStatus || 'Good',
+          status: driver.status || 'AVAILABLE',
+        }
+      : initialFormState
+  );
   const [errors, setErrors] = useState({});
   const [isSaving, setIsSaving] = useState(false);
   const isEditing = !!driver;
-
-  useEffect(() => {
-    if (driver) {
-      setFormData({
-        name: driver.name || '',
-        licenseNo: driver.licenseNo || '',
-        category: driver.category || '',
-        expiry: driver.expiry ? new Date(driver.expiry).toISOString().split('T')[0] : '',
-        contact: driver.contact || '',
-        tripCompleted: driver.tripCompleted || 0,
-        safetyStatus: driver.safetyStatus || 'Good',
-        status: driver.status || 'AVAILABLE',
-      });
-    }
-  }, [driver]);
 
   const validate = () => {
     const newErrors = {};
@@ -53,15 +53,18 @@ const AddDriverModal = ({ driver, onClose, onSave }) => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!validate()) return;
+    if (isSaving || !validate()) return;
 
     setIsSaving(true);
-    await onSave({
-      ...formData,
-      expiry: new Date(formData.expiry).toISOString(),
-      tripCompleted: Number(formData.tripCompleted),
-    });
-    setIsSaving(false);
+    try {
+      await onSave({
+        ...formData,
+        expiry: new Date(formData.expiry).toISOString(),
+        tripCompleted: Number(formData.tripCompleted),
+      });
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const handleChange = (e) => {
@@ -71,27 +74,14 @@ const AddDriverModal = ({ driver, onClose, onSave }) => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={onClose} />
-
-      <div className="relative w-full max-w-lg bg-white rounded-3xl shadow-2xl animate-fade-in max-h-[90vh] overflow-y-auto">
-        {/* Header */}
-        <div className="flex items-center justify-between p-6 border-b border-[var(--card-border)]">
-          <div>
-            <h2 className="text-xl font-bold text-[var(--text-main)]">
-              {isEditing ? 'Edit Driver' : 'Add New Driver'}
-            </h2>
-            <p className="text-sm text-[var(--text-muted)] mt-0.5">
-              {isEditing ? 'Update driver information' : 'Enter the details of the new driver'}
-            </p>
-          </div>
-          <button onClick={onClose} className="p-2 rounded-xl hover:bg-[var(--background)] transition-colors text-[var(--text-muted)]">
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-
+    <Modal
+      onClose={onClose}
+      icon={UserPlus}
+      title={isEditing ? 'Edit Driver' : 'Add New Driver'}
+      subtitle={isEditing ? 'Update driver information' : 'Enter the details of the new driver'}
+    >
         {/* Form */}
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+        <form onSubmit={handleSubmit} className="p-6 space-y-4" noValidate>
           <div className="grid grid-cols-2 gap-4">
             {/* Name */}
             <div className="col-span-2">
@@ -238,15 +228,14 @@ const AddDriverModal = ({ driver, onClose, onSave }) => {
             <button
               type="submit"
               disabled={isSaving}
-              className="flex-1 py-3 px-6 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-white font-semibold shadow-lg shadow-amber-500/20 hover:shadow-xl transition-all duration-200 disabled:opacity-50 flex items-center justify-center gap-2"
+              className="btn-primary flex-1"
             >
-              <Save className="w-4 h-4" />
-              {isSaving ? 'Saving...' : isEditing ? 'Update Driver' : 'Add Driver'}
+              {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+              {isSaving ? 'Saving…' : isEditing ? 'Update Driver' : 'Add Driver'}
             </button>
           </div>
         </form>
-      </div>
-    </div>
+    </Modal>
   );
 };
 

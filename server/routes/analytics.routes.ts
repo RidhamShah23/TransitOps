@@ -23,7 +23,8 @@ analyticsRoutes.get('/', requireRole('ADMIN', 'FLEET_MANAGER', 'FINANCIAL_ANALYS
 
 // Distribution & Trend Endpoints (Admin read-only)
 analyticsRoutes.get('/vehicle-status', requireRole('ADMIN', 'FLEET_MANAGER', 'FINANCIAL_ANALYST'), getVehicleStatusDistribution);
-analyticsRoutes.get('/trip-status', requireRole('ADMIN', 'FLEET_MANAGER', 'FINANCIAL_ANALYST'), getTripStatusDistribution);
+// Trip distribution feeds the Dashboard, which every authenticated role can open.
+analyticsRoutes.get('/trip-status', requireRole('ADMIN', 'FLEET_MANAGER', 'FINANCIAL_ANALYST', 'DISPATCHER', 'SAFETY_OFFICER'), getTripStatusDistribution);
 analyticsRoutes.get('/monthly-fuel', requireRole('ADMIN', 'FLEET_MANAGER', 'FINANCIAL_ANALYST'), getMonthlyFuelTrend);
 analyticsRoutes.get('/driver-status', requireRole('ADMIN', 'FLEET_MANAGER', 'FINANCIAL_ANALYST'), getDriverStatusDistribution);
 analyticsRoutes.get('/expense-breakdown', requireRole('ADMIN', 'FLEET_MANAGER', 'FINANCIAL_ANALYST'), getExpenseBreakdown);

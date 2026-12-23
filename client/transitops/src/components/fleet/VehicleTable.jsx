@@ -1,124 +1,125 @@
-import { Pencil, Trash2, Truck, Gauge, Weight } from 'lucide-react';
+import { Pencil, Trash2, Truck } from 'lucide-react';
+import StatusBadge from '../StatusBadge';
+import EmptyState from '../ui/EmptyState';
+import { SortableTh } from '../ui/sorting';
+import { useTableSort } from '../ui/useTableSort';
+import { ShowMoreButton } from '../ui/ShowMore';
+import { useVisibleCount } from '../ui/useVisibleCount';
+import { formatCurrency, formatNumber } from '../../utils/format';
 
-// Status badge configs using design system tokens
-const statusConfig = {
-  AVAILABLE: { label: 'Available', className: 'badge-success' },
-  ON_TRIP: { label: 'On Trip', className: 'badge-info' },
-  IN_SHOP: { label: 'In Shop', className: 'badge-warning' },
-  RETIRED: { label: 'Retired', className: 'bg-[var(--color-surface-100)] text-[var(--text-tertiary)] border border-[var(--card-border)]' },
-};
+const VehicleTable = ({ vehicles, onEdit, onDelete, onView, canManage }) => {
+  const accessors = {
+    regNo: (v) => v.regNo,
+    name: (v) => v.name,
+    type: (v) => v.type,
+    capacity: (v) => v.capacity,
+    odometer: (v) => v.odometer,
+    acqCost: (v) => v.acqCost,
+    status: (v) => v.status,
+  };
+  const { sorted, sort, toggleSort } = useTableSort(vehicles, accessors);
+  const { visible, hasMore, remaining, showMore } = useVisibleCount(sorted, 10);
 
-const VehicleTable = ({ vehicles, onEdit, onDelete, canManage }) => {
   if (vehicles.length === 0) {
     return (
-      <div className="bg-white rounded-3xl border border-[var(--card-border)] shadow-sm p-12 text-center">
-        <div className="w-14 h-14 rounded-2xl bg-[var(--color-brand-50)] flex items-center justify-center mx-auto mb-4">
-          <Truck className="w-7 h-7 text-[var(--color-brand-600)]" />
-        </div>
-        <h3 className="text-lg font-semibold text-[var(--text-primary)] mb-1">No Vehicles Found</h3>
-        <p className="text-sm text-[var(--text-secondary)]">
-          {vehicles.length === 0
-            ? 'Add your first vehicle to get started.'
-            : 'Try adjusting your search or filters.'}
-        </p>
-      </div>
+      <EmptyState
+        icon={Truck}
+        title="No Vehicles Found"
+        message="No vehicles match the current filters. Add a vehicle or clear the filters to see the fleet."
+      />
     );
   }
-
-  const formatCurrency = (amount) =>
-    new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(amount || 0);
 
   return (
     <div className="bg-white rounded-3xl border border-[var(--card-border)] shadow-sm overflow-hidden">
       <div className="overflow-x-auto">
-        <table className="w-full">
+        <table className="w-full min-w-[820px]">
           <thead>
-            <tr className="border-b border-[var(--card-border)] bg-[var(--background)]/50">
-              <th className="table-header">Registration</th>
-              <th className="table-header">Vehicle</th>
-              <th className="table-header">Type</th>
-              <th className="table-header-right">Capacity</th>
-              <th className="table-header-right">Odometer</th>
-              <th className="table-header-right">Cost</th>
-              <th className="table-header">Status</th>
-              {canManage && (
-                <th className="table-header-right">Actions</th>
-              )}
+            <tr className="border-b border-[var(--card-border)] bg-[var(--background)]/60">
+              <SortableTh sortKey="regNo" sort={sort} onSort={toggleSort}>Registration</SortableTh>
+              <SortableTh sortKey="name" sort={sort} onSort={toggleSort}>Vehicle</SortableTh>
+              <SortableTh sortKey="type" sort={sort} onSort={toggleSort}>Type</SortableTh>
+              <SortableTh sortKey="capacity" sort={sort} onSort={toggleSort} align="right">Capacity</SortableTh>
+              <SortableTh sortKey="odometer" sort={sort} onSort={toggleSort} align="right">Odometer</SortableTh>
+              <SortableTh sortKey="acqCost" sort={sort} onSort={toggleSort} align="right">Acquisition Cost</SortableTh>
+              <SortableTh sortKey="status" sort={sort} onSort={toggleSort}>Status</SortableTh>
+              {canManage && <th className="table-header-right">Actions</th>}
             </tr>
           </thead>
           <tbody className="divide-y divide-[var(--card-border)]">
-            {vehicles.map((vehicle) => {
-              const config = statusConfig[vehicle.status] || statusConfig.RETIRED;
-              return (
-                <tr
-                  key={vehicle._id}
-                  className="hover:bg-[var(--background)]/40 transition-colors duration-150 group"
-                >
-                  <td className="table-cell">
-                    <code className="text-sm font-mono text-[var(--text-primary)] bg-[var(--background)] px-2 py-1 rounded-lg font-semibold">
-                      {vehicle.regNo}
-                    </code>
-                  </td>
-                  <td className="table-cell">
-                    <div className="flex items-center gap-2">
-                      <div className="w-7 h-7 rounded-lg bg-[var(--color-brand-50)] flex items-center justify-center text-xs font-bold text-[var(--color-brand-600)]">
-                        {vehicle.name?.slice(0, 2).toUpperCase() || 'V'}
-                      </div>
-                      <span className="text-sm font-medium text-[var(--text-primary)]">{vehicle.name}</span>
-                    </div>
-                  </td>
-                  <td className="table-cell">
-                    <span className="text-sm text-[var(--text-tertiary)]">{vehicle.type}</span>
-                  </td>
-                  <td className="table-cell text-right">
-                    <div className="flex items-center justify-end gap-1.5">
-                      <Weight className="w-4 h-4 text-[var(--text-tertiary)]" />
-                      <span className="text-sm font-medium text-[var(--text-primary)] tabular-nums">{vehicle.capacity} kg</span>
-                    </div>
-                  </td>
-                  <td className="table-cell text-right">
-                    <div className="flex items-center justify-end gap-1.5">
-                      <Gauge className="w-4 h-4 text-[var(--text-tertiary)]" />
-                      <span className="text-sm text-[var(--text-secondary)] tabular-nums">{vehicle.odometer?.toLocaleString('en-IN')}</span>
-                    </div>
-                  </td>
-                  <td className="table-cell text-right">
-                    <span className="text-sm font-semibold text-[var(--text-primary)] tabular-nums">{formatCurrency(vehicle.acqCost)}</span>
-                  </td>
-                  <td className="table-cell">
-                    <span className={`badge ${config.className}`}>
-                      {config.label || vehicle.status?.replace('_', ' ')}
-                    </span>
-                  </td>
-                  {canManage && (
-                    <td className="table-cell text-right">
-                      <div className="flex items-center justify-end gap-2">
-                        <button
-                          onClick={() => onEdit(vehicle)}
-                          className="p-2 rounded-xl text-[var(--color-brand-600)] hover:bg-[var(--color-brand-50)] transition-all duration-200"
-                          title="Edit"
-                        >
-                          <Pencil className="w-4 h-4" />
-                        </button>
-                        <button
-                          onClick={() => onDelete(vehicle._id)}
-                          className="p-2 rounded-xl text-[var(--status-danger)] hover:bg-[var(--status-danger-soft)] transition-all duration-200"
-                          title="Delete"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </div>
-                    </td>
+            {visible.map((vehicle) => (
+              <tr
+                key={vehicle._id}
+                onClick={() => onView?.(vehicle)}
+                className="hover:bg-[var(--color-brand-50)]/50 transition-colors duration-150 cursor-pointer"
+              >
+                <td className="table-cell">
+                  <code className="text-[13px] font-mono font-bold tracking-wide text-[var(--text-primary)] bg-[var(--background)] border border-[var(--card-border)] px-2.5 py-1 rounded-lg whitespace-nowrap">
+                    {vehicle.regNo}
+                  </code>
+                  {vehicle.region && (
+                    <p className="text-[11px] text-[var(--text-tertiary)] mt-1.5 pl-0.5">{vehicle.region} region</p>
                   )}
-                </tr>
-              );
-            })}
+                </td>
+                <td className="table-cell">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="w-8 h-8 rounded-lg bg-[var(--color-brand-50)] border border-[var(--color-brand-100)] flex items-center justify-center text-[11px] font-bold text-[var(--color-brand-700)] shrink-0">
+                      {(vehicle.name || 'V').slice(0, 2).toUpperCase()}
+                    </div>
+                    <span className="text-sm font-semibold text-[var(--text-primary)] truncate">{vehicle.name}</span>
+                  </div>
+                </td>
+                <td className="table-cell">
+                  <span className="text-sm text-[var(--text-secondary)]">{vehicle.type}</span>
+                </td>
+                <td className="table-cell text-right">
+                  <span className="text-sm font-medium text-[var(--text-primary)] tabular-nums whitespace-nowrap">
+                    {formatNumber(vehicle.capacity)} kg
+                  </span>
+                </td>
+                <td className="table-cell text-right">
+                  <span className="text-sm text-[var(--text-secondary)] tabular-nums whitespace-nowrap">
+                    {formatNumber(vehicle.odometer)} km
+                  </span>
+                </td>
+                <td className="table-cell text-right">
+                  <span className="text-sm font-semibold text-[var(--text-primary)] tabular-nums whitespace-nowrap">
+                    {formatCurrency(vehicle.acqCost)}
+                  </span>
+                </td>
+                <td className="table-cell">
+                  <StatusBadge status={vehicle.status} />
+                </td>
+                {canManage && (
+                  <td className="table-cell text-right">
+                    <div className="flex items-center justify-end gap-1.5">
+                      <button
+                        type="button"
+                        onClick={(e) => { e.stopPropagation(); onEdit(vehicle); }}
+                        className="p-2 rounded-lg text-[var(--color-brand-700)] hover:bg-[var(--color-brand-50)] transition-colors focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+                        title="Edit vehicle"
+                        aria-label={`Edit ${vehicle.name}`}
+                      >
+                        <Pencil className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={(e) => { e.stopPropagation(); onDelete(vehicle._id); }}
+                        className="p-2 rounded-lg text-[var(--status-danger)] hover:bg-[var(--status-danger-soft)] transition-colors focus-visible:outline-2 focus-visible:outline-red-500"
+                        title="Delete vehicle"
+                        aria-label={`Delete ${vehicle.name}`}
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </td>
+                )}
+              </tr>
+            ))}
           </tbody>
         </table>
       </div>
-      <div className="px-6 py-3 border-t border-[var(--card-border)] bg-[var(--background)]/30 text-sm text-[var(--text-tertiary)]">
-        Showing {vehicles.length} vehicle{vehicles.length !== 1 ? 's' : ''}
-      </div>
+      <ShowMoreButton hasMore={hasMore} remaining={remaining} shown={visible.length} total={vehicles.length} onShowMore={showMore} noun="vehicles" />
     </div>
   );
 };

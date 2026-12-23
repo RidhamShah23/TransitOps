@@ -12,6 +12,7 @@ import {
   UserCog,
 } from 'lucide-react';
 import LoadingSpinner from '../../components/ui/LoadingSpinner';
+import ProgressBar from '../../components/ui/ProgressBar';
 import StatCard from '../../components/dashboard/StatCard';
 
 const AdminOverview = () => {
@@ -66,10 +67,35 @@ const AdminOverview = () => {
       {/* Stats Cards */}
       {stats && (
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <StatCard icon={Users} label="Total Users" value={stats.total} />
-          <StatCard icon={UserCheck} label="Approved" value={stats.approved} />
-          <StatCard icon={Clock} label="Pending" value={stats.pending} />
-          <StatCard icon={UserX} label="Rejected" value={stats.rejected} />
+          <StatCard
+            icon={Users}
+            label="Total Users"
+            value={stats.total}
+            tone="brand"
+            sub="All registered accounts"
+          />
+          <StatCard
+            icon={UserCheck}
+            label="Approved"
+            value={stats.approved}
+            tone="green"
+            sub={stats.total > 0 ? `${Math.round((stats.approved / stats.total) * 100)}% of accounts` : 'Can sign in'}
+            progress={stats.total > 0 ? (stats.approved / stats.total) * 100 : 0}
+          />
+          <StatCard
+            icon={Clock}
+            label="Pending Review"
+            value={stats.pending}
+            tone="amber"
+            sub={stats.pending > 0 ? 'Registrations waiting for a decision' : 'Inbox clear'}
+          />
+          <StatCard
+            icon={UserX}
+            label="Rejected"
+            value={stats.rejected}
+            tone="red"
+            sub="Denied access"
+          />
         </div>
       )}
 
@@ -107,27 +133,45 @@ const AdminOverview = () => {
         </div>
       </div>
 
-      {/* System Info */}
-      <div className="bg-white rounded-3xl border border-[var(--card-border)] shadow-sm p-6">
-        <h2 className="text-xl font-bold text-[var(--text-primary)] mb-4 flex items-center gap-2">
-          <TrendingUp className="w-5 h-5 text-[var(--color-brand-600)]" />
-          System Status
-        </h2>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-center">
-          <div className="p-4 rounded-2xl bg-[var(--color-brand-50)]">
-            <p className="text-2xl font-bold text-[var(--color-brand-600)]">Operational</p>
-            <p className="text-sm text-[var(--text-secondary)] mt-1">Platform Status</p>
+      {/* Approval pipeline — derived from the live user counts above */}
+      {stats && (
+        <div className="bg-white rounded-3xl border border-[var(--card-border)] shadow-sm p-6">
+          <h2 className="text-xl font-bold text-[var(--text-primary)] mb-5 flex items-center gap-2">
+            <TrendingUp className="w-5 h-5 text-[var(--color-brand-600)]" />
+            Registration Pipeline
+          </h2>
+          <div className="space-y-5">
+            {[
+              { label: 'Approved', value: stats.approved, tone: 'green', color: '#16a34a' },
+              { label: 'Pending review', value: stats.pending, tone: 'amber', color: '#d97706' },
+              { label: 'Rejected', value: stats.rejected, tone: 'red', color: '#dc2626' },
+            ].map((row) => {
+              const pct = stats.total > 0 ? Math.round((row.value / stats.total) * 100) : 0;
+              return (
+                <div key={row.label}>
+                  <div className="flex items-center justify-between mb-2 text-sm">
+                    <span className="font-medium text-[var(--text-primary)]">{row.label}</span>
+                    <span className="tabular-nums">
+                      <span className="font-bold text-[var(--text-primary)]">{row.value}</span>{' '}
+                      <span className="text-[var(--text-tertiary)]">({pct}% of {stats.total})</span>
+                    </span>
+                  </div>
+                  <ProgressBar value={pct} color={row.color} label={`${row.label} registrations`} />
+                </div>
+              );
+            })}
           </div>
-          <div className="p-4 rounded-2xl bg-[var(--status-success-soft)]">
-            <p className="text-2xl font-bold text-[var(--status-success)]">Active</p>
-            <p className="text-sm text-[var(--text-secondary)] mt-1">Database</p>
-          </div>
-          <div className="p-4 rounded-2xl bg-[var(--color-brand-50)]">
-            <p className="text-2xl font-bold text-[var(--color-brand-600)]">v1.0.0</p>
-            <p className="text-sm text-[var(--text-secondary)] mt-1">Version</p>
-          </div>
+          {stats.pending > 0 && (
+            <a
+              href="/admin/users?status=PENDING"
+              className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-[var(--color-brand-700)] hover:underline"
+            >
+              <Clock className="w-4 h-4" />
+              Review {stats.pending} pending registration{stats.pending !== 1 ? 's' : ''} in User Management
+            </a>
+          )}
         </div>
-      </div>
+      )}
     </div>
   );
 };

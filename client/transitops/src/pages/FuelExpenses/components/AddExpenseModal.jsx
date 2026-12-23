@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
-import { X, Save, IndianRupee, Truck, MapPin, Wrench, Receipt, Loader2 } from 'lucide-react';
+import { Save, IndianRupee, Truck, MapPin, Wrench, Receipt, Loader2 } from 'lucide-react';
 import { vehicleAPI, tripAPI } from '../../../services/api';
+import Modal from '../../../components/ui/Modal';
 
 const initialFormState = {
   vehicle: '',
@@ -25,18 +26,18 @@ const AddExpenseModal = ({ onClose, onSave }) => {
 
   useEffect(() => {
     const fetchData = async () => {
-      try {
-        const [vehRes, tripRes] = await Promise.all([
-          vehicleAPI.getAll(),
-          tripAPI.getAll(),
-        ]);
-        setVehicles(vehRes.data);
-        setTrips(tripRes.data.filter((t) => t.status === 'COMPLETED' || t.status === 'DISPATCHED'));
-      } catch (err) {
-        console.error('Failed to load data', err);
-      } finally {
-        setIsLoading(false);
+      // Vehicles are essential; the optional trip list must not block the
+      // form for roles that cannot read trips (e.g. Financial Analyst).
+      const [vehResult, tripResult] = await Promise.allSettled([
+        vehicleAPI.getAll(),
+        tripAPI.getAll(),
+      ]);
+      if (vehResult.status === 'fulfilled') setVehicles(vehResult.value.data);
+      else console.error('Failed to load vehicles', vehResult.reason);
+      if (tripResult.status === 'fulfilled') {
+        setTrips(tripResult.value.data.filter((t) => t.status === 'COMPLETED' || t.status === 'DISPATCHED'));
       }
+      setIsLoading(false);
     };
     fetchData();
   }, []);
@@ -77,28 +78,9 @@ const AddExpenseModal = ({ onClose, onSave }) => {
     new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(amount || 0);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={onClose} />
-
-      <div className="relative w-full max-w-lg bg-white rounded-3xl shadow-2xl animate-fade-in max-h-[90vh] overflow-y-auto">
-        {/* Header */}
-        <div className="flex items-center justify-between p-6 border-b border-[var(--card-border)]">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-red-50 flex items-center justify-center">
-              <Receipt className="w-5 h-5 text-red-500" />
-            </div>
-            <div>
-              <h2 className="text-xl font-bold text-[var(--text-main)]">Add Expense</h2>
-              <p className="text-sm text-[var(--text-muted)] mt-0.5">Record toll, misc, or trip expenses</p>
-            </div>
-          </div>
-          <button onClick={onClose} className="p-2 rounded-xl hover:bg-[var(--background)] transition-colors text-[var(--text-muted)]">
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-
+    <Modal onClose={onClose} icon={Receipt} title="Add Expense" subtitle="Record toll or miscellaneous trip expenses">
         {/* Form */}
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+        <form onSubmit={handleSubmit} className="p-6 space-y-4" noValidate>
           {isLoading ? (
             <div className="flex items-center justify-center py-12">
               <Loader2 className="w-8 h-8 text-[var(--accent)] animate-spin" />
@@ -208,17 +190,16 @@ const AddExpenseModal = ({ onClose, onSave }) => {
                 <button
                   type="submit"
                   disabled={isSaving || isLoading}
-                  className="flex-1 py-3 px-6 rounded-xl bg-gradient-to-r from-red-500 to-red-600 text-white font-semibold shadow-lg shadow-red-500/20 hover:shadow-xl transition-all duration-200 disabled:opacity-50 flex items-center justify-center gap-2"
+                  className="btn-primary flex-1 py-3"
                 >
                   {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-                  {isSaving ? 'Saving...' : 'Add Expense'}
+                  {isSaving ? 'Saving…' : 'Add Expense'}
                 </button>
               </div>
             </>
           )}
         </form>
-      </div>
-    </div>
+    </Modal>
   );
 };
 

@@ -5,27 +5,59 @@ import { Vehicle, Driver, Trip, FuelLog, Maintenance, Expense } from '../models/
 // ==========================================
 export const getDashboardKPIs = async (c: any) => {
   try {
+    // Optional vehicle filters (?type=&status=&region=). When supplied, every
+    // vehicle-derived KPI — and trip counts, which are scoped to the matching
+    // vehicles — reflects the filtered fleet slice instead of the whole fleet.
+    const { type, status, region } = c.req.query();
+    // Scope = type + region. The status breakdown is always computed inside
+    // this scope so the four status counts stay internally consistent, and
+    // `totalVehicles` respects the status filter when one is selected.
+    const scopeFilter: any = {};
+    if (type) scopeFilter.type = type;
+    if (region) scopeFilter.region = region;
+
+    const fullFilter: any = { ...scopeFilter };
+    if (status) fullFilter.status = status;
+
+    const filteredVehicleIds = (await Vehicle.find(fullFilter).select('_id')).map((v: any) => v._id);
+    const tripVehicleFilter: any = { vehicle: { $in: filteredVehicleIds } };
+
+    const statusCount = async (s: string) =>
+      status && status !== s ? 0 : Vehicle.countDocuments({ ...scopeFilter, status: s });
+
     const [
-      totalVehicles,
-      activeVehicles,
       availableVehicles,
+      activeVehicles,
       inShopVehicles,
+      retiredVehicles,
       activeTrips,
       pendingTrips,
-      driversOnDuty
+      driversOnDuty,
+      regions,
+      vehicleTypes
     ] = await Promise.all([
-      Vehicle.countDocuments(),
-      Vehicle.countDocuments({ status: 'ON_TRIP' }),
-      Vehicle.countDocuments({ status: 'AVAILABLE' }),
-      Vehicle.countDocuments({ status: 'IN_SHOP' }),
-      Trip.countDocuments({ status: 'DISPATCHED' }),
-      Trip.countDocuments({ status: 'DRAFT' }),
-      Driver.countDocuments({ status: 'ON_TRIP' })
+      statusCount('AVAILABLE'),
+      statusCount('ON_TRIP'),
+      statusCount('IN_SHOP'),
+      statusCount('RETIRED'),
+      Trip.countDocuments({ ...tripVehicleFilter, status: 'DISPATCHED' }),
+      Trip.countDocuments({ ...tripVehicleFilter, status: 'DRAFT' }),
+      // Drivers carry no region/type, so this stays a fleet-wide figure.
+      Driver.countDocuments({ status: 'ON_TRIP' }),
+      // Distinct values from the FULL fleet (unfiltered) so the dashboard
+      // filter dropdowns always list every available choice.
+      Vehicle.distinct('region'),
+      Vehicle.distinct('type'),
     ]);
 
+    const scopedTotal = availableVehicles + activeVehicles + inShopVehicles + retiredVehicles;
+    const totalVehicles = status
+      ? scopedTotal // only the selected status is non-zero, so this is its count
+      : scopedTotal;
+
     // Fleet Utilization (%) = (Active Vehicles / Total Vehicles) * 100
-    const fleetUtilization = totalVehicles > 0 
-      ? Math.round((activeVehicles / totalVehicles) * 100) 
+    const fleetUtilization = totalVehicles > 0
+      ? Math.round((activeVehicles / totalVehicles) * 100)
       : 0;
 
     return c.json({
@@ -33,10 +65,13 @@ export const getDashboardKPIs = async (c: any) => {
       activeVehicles,
       availableVehicles,
       inShopVehicles,
+      retiredVehicles,
       activeTrips,
       pendingTrips,
       driversOnDuty,
-      fleetUtilization
+      fleetUtilization,
+      regions: (regions || []).filter(Boolean).sort(),
+      vehicleTypes: (vehicleTypes || []).filter(Boolean).sort(),
     });
   } catch (error: any) {
     return c.json({ error: error.message }, 500);
@@ -96,8 +131,9 @@ export const getAnalytics = async (c: any) => {
     addToMap(tripData, 'totalDistance', 'totalDistance');
     addToMap(revenueData, 'totalRevenue', 'totalRevenue');
 
-    // Fetch all vehicles to get Acq Cost, Name, Reg No
-    const vehicles = await Vehicle.find().select('regNo name acqCost');
+    // Fetch ALL vehicles (no pagination/limit) so analytics always cover the
+    // complete fleet; get Acq Cost, Name, Reg No, Type, Region, Status.
+    const vehicles = await Vehicle.find().select('regNo name acqCost type region status');
     
     const analyticsResult = [];
     let overallOpCost = 0;
@@ -124,21 +160,65 @@ export const getAnalytics = async (c: any) => {
         vehicleId: v._id,
         regNo: v.regNo,
         name: v.name,
+        type: v.type,
+        region: v.region || null,
+        status: v.status,
         fuelEfficiency: parseFloat(String(fuelEfficiency)),
         operationalCost,
         roi: parseFloat(String(roi)),
         acqCost: v.acqCost,
-        totalRevenue: stats.totalRevenue
+        totalRevenue: stats.totalRevenue,
+        totalDistance: stats.totalDistance,
+        totalLiters: stats.totalLiters,
+        fuelCost: stats.fuelCost,
+        maintCost: stats.maintCost,
       });
     }
 
     // Sort by operationalCost descending to find Top Costliest Vehicles
     const topCostliestVehicles = [...analyticsResult].sort((a, b) => b.operationalCost - a.operationalCost).slice(0, 5);
 
+    // Per-driver figures for ALL drivers (previously analytics had no driver
+    // breakdown at all). Trip counts come from the Trip collection itself;
+    // `tripsRecorded` is the stored counter on the driver document.
+    const [driverTripData, drivers] = await Promise.all([
+      Trip.aggregate([
+        {
+          $group: {
+            _id: '$driver',
+            totalTrips: { $sum: 1 },
+            completedTrips: { $sum: { $cond: [{ $eq: ['$status', 'COMPLETED'] }, 1, 0] } },
+            totalDistance: { $sum: { $cond: [{ $eq: ['$status', 'COMPLETED'] }, '$plannedDistance', 0] } },
+            totalRevenue: { $sum: { $cond: [{ $eq: ['$status', 'COMPLETED'] }, { $ifNull: ['$revenue', 0] }, 0] } },
+          },
+        },
+      ]),
+      Driver.find().select('name licenseNo category expiry safetyStatus status tripCompleted'),
+    ]);
+    const driverStatsMap = new Map(driverTripData.map((d: any) => [d._id?.toString(), d]));
+    const driverDetails = drivers.map((d: any) => {
+      const s = driverStatsMap.get(d._id.toString()) || { totalTrips: 0, completedTrips: 0, totalDistance: 0, totalRevenue: 0 };
+      return {
+        driverId: d._id,
+        name: d.name,
+        licenseNo: d.licenseNo,
+        category: d.category,
+        expiry: d.expiry,
+        safetyStatus: d.safetyStatus,
+        status: d.status,
+        tripsRecorded: d.tripCompleted || 0,
+        totalTrips: s.totalTrips || 0,
+        completedTrips: s.completedTrips || 0,
+        totalDistance: s.totalDistance || 0,
+        totalRevenue: s.totalRevenue || 0,
+      };
+    });
+
     return c.json({
       overallOperationalCost: overallOpCost,
       topCostliestVehicles,
-      vehicleDetails: analyticsResult
+      vehicleDetails: analyticsResult,
+      driverDetails
     });
   } catch (error: any) {
     return c.json({ error: error.message }, 500);
@@ -226,15 +306,23 @@ export const getExpenseBreakdown = async (c: any) => {
         { $group: { _id: null, total: { $sum: '$fuelCost' } } }
       ]),
       Expense.aggregate([
-        { $group: { _id: null, totalToll: { $sum: '$toll' }, totalOther: { $sum: '$other' } } }
+        { $group: { _id: null, totalToll: { $sum: '$toll' }, totalOther: { $sum: '$other' }, totalAll: { $sum: '$total' } } }
       ])
     ]);
 
+    const toll = expenseTotal[0]?.totalToll || 0;
+    const other = expenseTotal[0]?.totalOther || 0;
+    // Expense.total = toll + other + linked maintenance cost, so the
+    // maintenance-linked share is the remainder (previously omitted).
+    const maintenance = Math.max(0, (expenseTotal[0]?.totalAll || 0) - toll - other);
+    const fuelCost = fuelTotal[0]?.total || 0;
+
     return c.json({
-      fuelCost: fuelTotal[0]?.total || 0,
-      toll: expenseTotal[0]?.totalToll || 0,
-      other: expenseTotal[0]?.totalOther || 0,
-      total: (fuelTotal[0]?.total || 0) + (expenseTotal[0]?.totalToll || 0) + (expenseTotal[0]?.totalOther || 0)
+      fuelCost,
+      toll,
+      other,
+      maintenance,
+      total: fuelCost + toll + other + maintenance
     });
   } catch (error: any) {
     return c.json({ error: error.message }, 500);

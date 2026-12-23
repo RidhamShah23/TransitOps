@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
-import { X, Save, MapPin, Package, Gauge, Search, Loader2 } from 'lucide-react';
+import { Save, MapPin, Package, Gauge, Loader2 } from 'lucide-react';
 import { vehicleAPI, driverAPI } from '../../../services/api';
+import Modal from '../../../components/ui/Modal';
 
 const initialFormState = {
   source: '',
@@ -33,7 +34,13 @@ const AddTripModal = ({ onClose, onSave }) => {
           driverAPI.getAll(),
         ]);
         setVehicles(vehRes.data.filter((v) => v.status === 'AVAILABLE'));
-        setDrivers(drvRes.data.filter((d) => d.status === 'AVAILABLE'));
+        // Business rule: expired-license drivers can never be assigned,
+        // so they don't belong in the picker at all.
+        setDrivers(
+          drvRes.data.filter(
+            (d) => d.status === 'AVAILABLE' && new Date(d.expiry) >= new Date()
+          )
+        );
       } catch (err) {
         console.error('Failed to load vehicles/drivers', err);
       } finally {
@@ -96,30 +103,14 @@ const AddTripModal = ({ onClose, onSave }) => {
   const selectedVehicle = vehicles.find((v) => v._id === formData.vehicle);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={onClose} />
-
-      <div className="relative w-full max-w-xl bg-white rounded-3xl shadow-2xl animate-fade-in max-h-[90vh] overflow-y-auto">
-        {/* Header */}
-        <div className="flex items-center justify-between p-6 border-b border-[var(--card-border)]">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-amber-50 flex items-center justify-center">
-              <MapPin className="w-5 h-5 text-amber-500" />
-            </div>
-            <div>
-              <h2 className="text-xl font-bold text-[var(--text-main)]">Create New Trip</h2>
-              <p className="text-sm text-[var(--text-muted)] mt-0.5">
-                Assign a vehicle and driver for this route
-              </p>
-            </div>
-          </div>
-          <button onClick={onClose} className="p-2 rounded-xl hover:bg-[var(--background)] transition-colors text-[var(--text-muted)]">
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-
+    <Modal
+      onClose={onClose}
+      icon={MapPin}
+      title="Create New Trip"
+      subtitle="Assign an available vehicle and driver for this route. The trip starts as a Draft."
+    >
         {/* Form */}
-        <form onSubmit={handleSubmit} className="p-6 space-y-5">
+        <form onSubmit={handleSubmit} className="p-6 space-y-5" noValidate>
           {isLoading ? (
             <div className="flex items-center justify-center py-12">
               <Loader2 className="w-8 h-8 text-[var(--accent)] animate-spin" />
@@ -274,17 +265,16 @@ const AddTripModal = ({ onClose, onSave }) => {
                 <button
                   type="submit"
                   disabled={isSaving || isLoading}
-                  className="flex-1 py-3 px-6 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-white font-semibold shadow-lg shadow-amber-500/20 hover:shadow-xl transition-all duration-200 disabled:opacity-50 flex items-center justify-center gap-2"
+                  className="btn-primary flex-1 py-3"
                 >
                   {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-                  {isSaving ? 'Saving...' : 'Create Record'}
+                  {isSaving ? 'Creating…' : 'Create Trip'}
                 </button>
               </div>
             </>
           )}
         </form>
-      </div>
-    </div>
+    </Modal>
   );
 };
 

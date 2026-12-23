@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { X, MapPin, Package, Gauge, Calendar, User, Truck, Send, CheckCircle, XCircle, Loader2, Gauge as GaugeIcon, DollarSign, Fuel } from 'lucide-react';
+import { X, MapPin, Package, Gauge, Calendar, User, Truck, Send, CheckCircle, XCircle, Loader2, Gauge as GaugeIcon, DollarSign, Fuel, ClipboardCheck } from 'lucide-react';
+import { useEscapeClose } from '../../../components/ui/useEscapeClose';
+import { formatCurrency, formatNumber } from '../../../utils/format';
 
 const statusConfig = {
   DRAFT: {
@@ -28,7 +30,17 @@ const statusConfig = {
   },
 };
 
-const TripDetailsModal = ({ trip, onClose, onDispatch, onComplete, onCancel, isProcessing }) => {
+const TripDetailsModal = ({ trip, onClose, onDispatch, onComplete, onCancel, isProcessing, canManage = true }) => {
+  // Hooks must run unconditionally, before any early return.
+  const [showCompleteForm, setShowCompleteForm] = useState(false);
+  const [completeData, setCompleteData] = useState({
+    finalOdometer: '',
+    fuelConsumed: '',
+    revenue: '',
+  });
+  const [completeErrors, setCompleteErrors] = useState({});
+  useEscapeClose(onClose, !!trip);
+
   if (!trip) return null;
 
   const StatusIcon = statusConfig[trip.status]?.icon || Package;
@@ -39,16 +51,8 @@ const TripDetailsModal = ({ trip, onClose, onDispatch, onComplete, onCancel, isP
   const isDispatched = trip.status === 'DISPATCHED';
   const isCompleted = trip.status === 'COMPLETED';
   const isCancelled = trip.status === 'CANCELLED';
-  const canAct = !isCompleted && !isCancelled;
-
-  // State for complete trip form
-  const [showCompleteForm, setShowCompleteForm] = useState(false);
-  const [completeData, setCompleteData] = useState({
-    finalOdometer: '',
-    fuelConsumed: '',
-    revenue: '',
-  });
-  const [completeErrors, setCompleteErrors] = useState({});
+  // Lifecycle actions are backend-restricted (DISPATCHER/FLEET_MANAGER).
+  const canAct = canManage && !isCompleted && !isCancelled;
 
   const validateComplete = () => {
     const errors = {};
@@ -176,6 +180,37 @@ const TripDetailsModal = ({ trip, onClose, onDispatch, onComplete, onCancel, isP
             </div>
           </div>
 
+          {/* Completion outcomes (recorded on completion) */}
+          {isCompleted && (
+            <div className="rounded-2xl p-5 border border-emerald-200 bg-emerald-50/60">
+              <h4 className="flex items-center gap-2 text-sm font-bold text-[var(--text-primary)] mb-3">
+                <ClipboardCheck className="w-4 h-4 text-emerald-600" /> Completion Record
+              </h4>
+              <div className="grid grid-cols-3 gap-3 text-center">
+                <div>
+                  <p className="text-lg font-extrabold tabular-nums text-[var(--text-primary)]">
+                    {trip.finalOdometer != null ? `${formatNumber(trip.finalOdometer)}` : '—'}
+                    <span className="text-xs font-medium text-[var(--text-tertiary)]"> km</span>
+                  </p>
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--text-tertiary)] mt-0.5">Final Odometer</p>
+                </div>
+                <div>
+                  <p className="text-lg font-extrabold tabular-nums text-[var(--text-primary)]">
+                    {trip.fuelConsumed != null ? `${trip.fuelConsumed}` : '—'}
+                    <span className="text-xs font-medium text-[var(--text-tertiary)]"> L</span>
+                  </p>
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--text-tertiary)] mt-0.5">Fuel Consumed</p>
+                </div>
+                <div>
+                  <p className="text-lg font-extrabold tabular-nums text-[var(--text-primary)]">
+                    {trip.revenue != null ? formatCurrency(trip.revenue) : '—'}
+                  </p>
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--text-tertiary)] mt-0.5">Revenue</p>
+                </div>
+              </div>
+            </div>
+          )}
+
           {/* Created At */}
           {trip.createdAt && (
             <div className="flex items-center gap-2 text-sm text-[var(--text-muted)]/50">
@@ -267,7 +302,7 @@ const TripDetailsModal = ({ trip, onClose, onDispatch, onComplete, onCancel, isP
                 <button
                   type="submit"
                   disabled={isProcessing}
-                  className="flex-1 py-3 px-6 rounded-xl bg-gradient-to-r from-[var(--primary)] to-[var(--primary)]/90 text-white font-semibold shadow-lg shadow-[var(--primary)]/20 hover:shadow-xl transition-all duration-200 disabled:opacity-50 flex items-center justify-center gap-2"
+                  className="btn-primary flex-1 py-3"
                 >
                   {isProcessing ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle className="w-4 h-4" />}
                   {isProcessing ? 'Completing...' : 'Complete Trip'}
@@ -283,7 +318,7 @@ const TripDetailsModal = ({ trip, onClose, onDispatch, onComplete, onCancel, isP
                 <button
                   onClick={onDispatch}
                   disabled={isProcessing}
-                  className="flex-1 py-3 px-6 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-white font-semibold shadow-lg shadow-amber-500/20 hover:shadow-xl transition-all duration-200 disabled:opacity-50 flex items-center justify-center gap-2"
+                  className="btn-primary flex-1 py-3"
                 >
                   {isProcessing ? (
                     <Loader2 className="w-4 h-4 animate-spin" />

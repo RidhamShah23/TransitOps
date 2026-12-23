@@ -16,6 +16,8 @@ import {
 } from 'lucide-react';
 import MaintenanceTable from './components/MaintenanceTable';
 import AddMaintenanceModal from './components/AddMaintenanceModal';
+import MaintenanceDetailsDrawer from './components/MaintenanceDetailsDrawer';
+import { formatCurrency } from '../../utils/format';
 import LoadingSpinner from '../../components/ui/LoadingSpinner';
 import StatCard from '../../components/dashboard/StatCard';
 
@@ -24,10 +26,12 @@ const Maintenance = () => {
   const [filteredLogs, setFilteredLogs] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [showAddModal, setShowAddModal] = useState(false);
+  const [selectedLog, setSelectedLog] = useState(null);
   const [filters, setFilters] = useState({ status: '', search: '' });
-  const { isFleetManager, isAdmin } = useAuth();
+  const { isFleetManager } = useAuth();
 
-  const canManage = isFleetManager || isAdmin;
+  // Backend restricts maintenance mutations to FLEET_MANAGER (Admin read-only).
+  const canManage = isFleetManager;
 
   const fetchLogs = useCallback(async () => {
     setIsLoading(true);
@@ -66,7 +70,8 @@ const Maintenance = () => {
   const handleClose = async (id) => {
     try {
       await maintenanceAPI.close(id);
-      toast.success('Maintenance closed successfully');
+      toast.success('Maintenance closed — vehicle returned to Available');
+      setSelectedLog(null);
       fetchLogs();
     } catch (err) {
       toast.error(err.response?.data?.error || 'Failed to close maintenance');
@@ -114,7 +119,7 @@ const Maintenance = () => {
           {canManage && (
             <button
               onClick={() => setShowAddModal(true)}
-              className="flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-gradient-to-r from-yellow-500 to-orange-500 text-white font-semibold shadow-lg shadow-yellow-500/20 hover:shadow-xl transition-all duration-200 active:scale-[0.98]"
+              className="btn-primary"
             >
               <Plus className="w-5 h-5" />
               New Service
@@ -125,10 +130,17 @@ const Maintenance = () => {
 
       {/* Stats Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <StatCard label="Total Records" value={stats.total} color="#729969" icon={Wrench} />
-        <StatCard label="Open" value={stats.open} color="#F59E0B" icon={Clock} />
-        <StatCard label="Closed" value={stats.closed} color="#10B981" icon={CheckCircle} />
-        <StatCard label="Total Cost" value={`₹${stats.totalCost.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`} color="#EF4444" icon={IndianRupee} />
+        <StatCard label="Total Records" value={stats.total} tone="brand" sub="All service logs" icon={Wrench} />
+        <StatCard
+          label="Open"
+          value={stats.open}
+          tone="amber"
+          sub={stats.total > 0 ? `${Math.round((stats.open / stats.total) * 100)}% still in shop work` : 'Vehicles currently in shop'}
+          progress={stats.total > 0 ? (stats.open / stats.total) * 100 : 0}
+          icon={Clock}
+        />
+        <StatCard label="Closed" value={stats.closed} tone="green" sub="Completed service" icon={CheckCircle} />
+        <StatCard label="Total Cost" value={formatCurrency(stats.totalCost)} tone="red" sub="Across all records" icon={IndianRupee} />
       </div>
 
       {/* Filters */}
@@ -166,9 +178,18 @@ const Maintenance = () => {
         <MaintenanceTable
           logs={filteredLogs}
           onClose={handleClose}
+          onView={setSelectedLog}
           canManage={canManage}
         />
       )}
+
+      {/* Maintenance detail drawer */}
+      <MaintenanceDetailsDrawer
+        log={selectedLog}
+        onClose={() => setSelectedLog(null)}
+        onCloseLog={handleClose}
+        canManage={canManage}
+      />
 
       {/* Add Modal */}
       {showAddModal && (

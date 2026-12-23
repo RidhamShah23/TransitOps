@@ -2,6 +2,64 @@ import { ROLES, APPROVAL_STATUS, User } from '../models/models';
 import { sign } from 'hono/jwt';
 import bcrypt from 'bcryptjs';
 
+// ==========================================
+// SELF-SERVICE PROFILE & PASSWORD (Settings page)
+// These act only on the authenticated user in the token context.
+// ==========================================
+export const updateProfile = async (c: any) => {
+  try {
+    const userId = c.get('user')?.userId;
+    const body = await c.req.json().catch(() => null);
+    if (!body) return c.json({ error: 'Invalid request body' }, 400);
+
+    const user = await User.findById(userId);
+    if (!user) return c.json({ error: 'User not found' }, 404);
+
+    if (body.name !== undefined) {
+      if (!body.name || !String(body.name).trim()) return c.json({ error: 'Name is required' }, 400);
+      user.name = String(body.name).trim();
+    }
+    if (body.email !== undefined) {
+      const email = String(body.email).trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return c.json({ error: 'Enter a valid email address' }, 400);
+      const existing = await User.findOne({ email, _id: { $ne: userId } });
+      if (existing) return c.json({ error: 'Email already in use' }, 400);
+      user.email = email;
+    }
+
+    await user.save();
+    return c.json({
+      message: 'Profile updated successfully',
+      user: { id: user._id, name: user.name, email: user.email, role: user.role, approvalStatus: user.approvalStatus },
+    });
+  } catch (error: any) {
+    return c.json({ error: error.message || 'Failed to update profile' }, 500);
+  }
+};
+
+export const changePassword = async (c: any) => {
+  try {
+    const userId = c.get('user')?.userId;
+    const body = await c.req.json().catch(() => null);
+    if (!body) return c.json({ error: 'Invalid request body' }, 400);
+    const { currentPassword, newPassword } = body;
+    if (!currentPassword || !newPassword) return c.json({ error: 'Current and new password are required' }, 400);
+    if (String(newPassword).length < 8) return c.json({ error: 'Password must be at least 8 characters' }, 400);
+
+    const user = await User.findById(userId);
+    if (!user) return c.json({ error: 'User not found' }, 404);
+
+    const isMatch = await bcrypt.compare(String(currentPassword), user.password);
+    if (!isMatch) return c.json({ error: 'Current password is incorrect' }, 400);
+
+    user.password = await bcrypt.hash(String(newPassword), 10);
+    await user.save();
+    return c.json({ message: 'Password changed successfully' });
+  } catch (error: any) {
+    return c.json({ error: error.message || 'Failed to change password' }, 500);
+  }
+};
+
 // Self-service signup must never grant elevated roles.
 // New accounts default to DISPATCHER unless explicitly given a safe role.
 // ADMIN role is never allowed via self-signup.

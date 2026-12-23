@@ -37,12 +37,14 @@ export const ROLE_ICONS = {
   FINANCIAL_ANALYST: BarChart3,
 };
 
+// Mirrors the route guards in App.jsx / routePermissions.js so the sidebar
+// only ever links to pages the signed-in role is actually allowed to open.
 export const ROLE_PERMISSIONS = {
   ADMIN: ['users', 'dashboard', 'vehicles', 'drivers', 'trips', 'maintenance', 'fuel', 'expenses', 'analytics', 'reports', 'settings'],
-  FLEET_MANAGER: ['vehicles', 'drivers', 'trips', 'maintenance', 'fuel', 'expenses', 'analytics', 'reports', 'settings', 'users'],
-  DISPATCHER: ['trips', 'vehicles', 'drivers', 'routes', 'dispatch'],
-  SAFETY_OFFICER: ['drivers', 'trips', 'incidents', 'safety', 'audits', 'compliance'],
-  FINANCIAL_ANALYST: ['expenses', 'fuel', 'analytics', 'reports', 'budgets', 'costs'],
+  FLEET_MANAGER: ['dashboard', 'vehicles', 'drivers', 'trips', 'maintenance', 'fuel', 'expenses', 'analytics', 'reports', 'settings'],
+  DISPATCHER: ['dashboard', 'trips', 'settings'],
+  SAFETY_OFFICER: ['dashboard', 'drivers', 'trips', 'settings'],
+  FINANCIAL_ANALYST: ['dashboard', 'fuel', 'expenses', 'analytics', 'reports', 'settings'],
 };
 
 export const AuthProvider = ({ children }) => {
@@ -115,6 +117,16 @@ export const AuthProvider = ({ children }) => {
     }
   }, []);
 
+  // Merge updated profile fields into state + storage (used by Settings).
+  const updateUser = useCallback((patch) => {
+    setUser((prev) => {
+      if (!prev) return prev;
+      const next = { ...prev, ...patch };
+      localStorage.setItem('user', JSON.stringify(next));
+      return next;
+    });
+  }, []);
+
   const logout = useCallback(() => {
     localStorage.removeItem('token');
     localStorage.removeItem('user');
@@ -152,6 +164,7 @@ export const AuthProvider = ({ children }) => {
     login,
     signup,
     logout,
+    updateUser,
     hasRole,
     hasAnyRole,
     hasPermission,

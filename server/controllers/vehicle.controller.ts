@@ -4,10 +4,13 @@ import { VEHICLE_STATUS } from '../models/models';
 // GET ALL VEHICLES
 export const getVehicles = async (c: any) => {
   try {
-    // Filter by status if provided in query params
-    const { status } = c.req.query();
+    // Filter by status / type / region if provided in query params.
+    // (The Fleet UI has always sent `type`; it was previously ignored here.)
+    const { status, type, region } = c.req.query();
     const query: any = {};
     if (status) query.status = status;
+    if (type) query.type = type;
+    if (region) query.region = region;
 
     const vehicles = await Vehicle.find(query).sort({ createdAt: -1 });
     return c.json(vehicles);

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth, ROLES, ROLE_LABELS, ROLE_DESCRIPTIONS, ROLE_ICONS } from '../../context/AuthContext';
 import { toast } from 'sonner';
+import ProgressBar from '../../components/ui/ProgressBar';
 
 // Self-service signup must never grant the Fleet Manager (admin) role.
 const SIGNUP_ROLES = [ROLES.DISPATCHER, ROLES.SAFETY_OFFICER, ROLES.FINANCIAL_ANALYST];
@@ -82,7 +83,7 @@ const SignUp = () => {
   };
 
   const passwordStrength = (password) => {
-    if (!password) return { score: 0, label: '', color: '', width: '0%' };
+    if (!password) return { score: 0, label: '', color: '', tone: 'red' };
     let score = 0;
     if (password.length >= 8) score++;
     if (/[A-Z]/.test(password)) score++;
@@ -90,11 +91,10 @@ const SignUp = () => {
     if (/[0-9]/.test(password)) score++;
     if (/[^A-Za-z0-9]/.test(password)) score++;
     
-    const width = `${(score / 5) * 100}%`;
-    if (score <= 2) return { score, label: 'Weak', color: 'bg-red-500', textColor: 'text-red-500', width };
-    if (score <= 3) return { score, label: 'Fair', color: 'bg-yellow-500', textColor: 'text-yellow-600', width };
-    if (score <= 4) return { score, label: 'Good', color: 'bg-blue-500', textColor: 'text-blue-600', width };
-    return { score, label: 'Strong', color: 'bg-green-500', textColor: 'text-green-600', width };
+    if (score <= 2) return { score, label: 'Weak', color: 'bg-red-500', textColor: 'text-red-500', tone: 'red' };
+    if (score <= 3) return { score, label: 'Fair', color: 'bg-yellow-500', textColor: 'text-yellow-600', tone: 'amber' };
+    if (score <= 4) return { score, label: 'Good', color: 'bg-blue-500', textColor: 'text-blue-600', tone: 'blue' };
+    return { score, label: 'Strong', color: 'bg-green-500', textColor: 'text-green-600', tone: 'green' };
   };
 
   const strength = passwordStrength(formData.password);
@@ -275,12 +275,7 @@ const SignUp = () => {
             {/* Password Strength Bar */}
             {formData.password && (
               <div className="mt-2 space-y-1.5 animate-slide-down">
-                <div className="h-1.5 rounded-full bg-[var(--card)] overflow-hidden">
-                  <div
-                    className={`h-full rounded-full transition-all duration-500 ease-out ${strength.color}`}
-                    style={{ width: strength.width }}
-                  />
-                </div>
+                <ProgressBar value={strength.score * 20} tone={strength.tone} label="Password strength" />
                 <div className="flex items-center justify-between">
                   <p className="text-xs text-[var(--text)]/40">
                     Strength: <span className={`font-semibold ${strength.textColor}`}>{strength.label}</span>

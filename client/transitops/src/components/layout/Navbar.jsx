@@ -1,6 +1,6 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth, ROLE_LABELS, ROLE_ICONS } from '../../context/AuthContext';
-import { Settings, LogOut, ChevronRight } from 'lucide-react';
+import { Settings, LogOut, ChevronRight, Menu } from 'lucide-react';
 
 const TITLES = {
   '/dashboard': 'Dashboard',
@@ -11,9 +11,11 @@ const TITLES = {
   '/fuel': 'Fuel & Expenses',
   '/analytics': 'Analytics & Reports',
   '/settings': 'Settings',
+  '/admin/users': 'User Management',
+  '/admin/overview': 'Admin Overview',
 };
 
-const Navbar = () => {
+const Navbar = ({ onMenuClick }) => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -36,11 +38,19 @@ const Navbar = () => {
   const title = TITLES[location.pathname] || 'TransitOps';
 
   return (
-    <header className="h-18 bg-white/80 backdrop-blur border-b border-[var(--card-border)] flex items-center justify-between px-8 sticky top-0 z-30">
-      <div className="flex items-center gap-2">
-        <span className="text-sm font-semibold text-[var(--color-brand-700)]">TransitOps</span>
-        <ChevronRight className="w-4 h-4 text-[var(--text-tertiary)]/50" />
-        <h2 className="text-lg font-semibold text-[var(--text-primary)]">{title}</h2>
+    <header className="min-h-16 bg-white/85 backdrop-blur border-b border-[var(--card-border)] flex items-center justify-between px-4 sm:px-8 py-2 sticky top-0 z-30">
+      <div className="flex items-center gap-2 min-w-0">
+        <button
+          type="button"
+          onClick={onMenuClick}
+          aria-label="Open navigation menu"
+          className="p-2 -ml-1 rounded-xl text-[var(--text-secondary)] hover:bg-[var(--background)] hover:text-[var(--text-primary)] transition-colors lg:hidden shrink-0"
+        >
+          <Menu className="w-5 h-5" />
+        </button>
+        <span className="text-sm font-semibold text-[var(--color-brand-700)] hidden sm:inline">TransitOps</span>
+        <ChevronRight className="w-4 h-4 text-[var(--text-tertiary)]/50 hidden sm:inline" />
+        <h2 className="text-base sm:text-lg font-semibold text-[var(--text-primary)] truncate">{title}</h2>
       </div>
 
       <div className="flex items-center gap-3">

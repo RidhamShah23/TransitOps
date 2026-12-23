@@ -1,13 +1,13 @@
 import { useState, useCallback } from 'react';
 import { useAuth } from '../../context/AuthContext';
-import { apiClient } from '../../services/api';
+import { authAPI } from '../../services/api';
 import { toast } from 'sonner';
+import ProgressBar from '../../components/ui/ProgressBar';
 import {
   Settings as SettingsIcon,
   Lock,
   User,
   Mail,
-  Phone,
   Eye,
   EyeOff,
   Save,
@@ -20,7 +20,7 @@ import {
 } from 'lucide-react';
 
 const Settings = () => {
-  const { user, isAdmin } = useAuth();
+  const { user, isAdmin, updateUser } = useAuth();
   const [activeTab, setActiveTab] = useState('profile');
   const [isSaving, setIsSaving] = useState(false);
   const [showCurrentPassword, setShowCurrentPassword] = useState(false);
@@ -31,7 +31,6 @@ const Settings = () => {
   const [profileData, setProfileData] = useState({
     name: user?.name || '',
     email: user?.email || '',
-    phone: '', // Would come from user profile if available
   });
 
   // Password form state
@@ -44,7 +43,7 @@ const Settings = () => {
   const [passwordStrength, setPasswordStrength] = useState({ score: 0, label: '', color: '' });
 
   const calculatePasswordStrength = (password) => {
-    if (!password) return { score: 0, label: '', color: '', width: '0%' };
+    if (!password) return { score: 0, label: '', color: '', tone: 'red' };
     let score = 0;
     if (password.length >= 8) score++;
     if (/[A-Z]/.test(password)) score++;
@@ -52,11 +51,10 @@ const Settings = () => {
     if (/[0-9]/.test(password)) score++;
     if (/[^A-Za-z0-9]/.test(password)) score++;
     
-    const width = `${(score / 5) * 100}%`;
-    if (score <= 2) return { score, label: 'Weak', color: 'bg-red-500', textColor: 'text-red-500', width };
-    if (score <= 3) return { score, label: 'Fair', color: 'bg-yellow-500', textColor: 'text-yellow-600', width };
-    if (score <= 4) return { score, label: 'Good', color: 'bg-blue-500', textColor: 'text-blue-600', width };
-    return { score, label: 'Strong', color: 'bg-green-500', textColor: 'text-green-600', width };
+    if (score <= 2) return { score, label: 'Weak', color: 'bg-red-500', textColor: 'text-red-500', tone: 'red' };
+    if (score <= 3) return { score, label: 'Fair', color: 'bg-yellow-500', textColor: 'text-yellow-600', tone: 'amber' };
+    if (score <= 4) return { score, label: 'Good', color: 'bg-blue-500', textColor: 'text-blue-600', tone: 'blue' };
+    return { score, label: 'Strong', color: 'bg-green-500', textColor: 'text-green-600', tone: 'green' };
   };
 
   const handleProfileChange = (e) => {
@@ -112,10 +110,14 @@ const Settings = () => {
     if (!validateProfile()) return;
     setIsSaving(true);
     try {
-      await apiClient.put(`/admin/users/${user._id}`, { name: profileData.name.trim(), email: profileData.email.trim() });
+      // Self-service endpoint (works for every role; previously this called
+      // the ADMIN-only user endpoint, which failed for non-admins).
+      const res = await authAPI.updateProfile({
+        name: profileData.name.trim(),
+        email: profileData.email.trim(),
+      });
+      updateUser({ name: res.data.user.name, email: res.data.user.email });
       toast.success('Profile updated successfully');
-      // Update local auth context - we'd need to refresh user data
-      // For now just show success
     } catch (err) {
       toast.error(err.response?.data?.error || 'Failed to update profile');
     } finally {
@@ -127,9 +129,10 @@ const Settings = () => {
     if (!validatePassword()) return;
     setIsSaving(true);
     try {
-      // This would need a backend endpoint for password change
-      // For now, simulate the API call
-      await new Promise(resolve => setTimeout(resolve, 1000));
+      await authAPI.changePassword({
+        currentPassword: passwordData.currentPassword,
+        newPassword: passwordData.newPassword,
+      });
       toast.success('Password changed successfully');
       setPasswordData({ currentPassword: '', newPassword: '', confirmPassword: '' });
       setPasswordStrength({ score: 0, label: '', color: '', width: '0%' });
@@ -214,23 +217,10 @@ const Settings = () => {
                   />
                 </div>
               </div>
-              <div className="md:col-span-2">
-                <label htmlFor="phone" className="block text-sm font-semibold text-[var(--text-primary)] mb-1.5">Phone Number</label>
-                <div className="relative">
-                  <Phone className="absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-[var(--text-tertiary)]" />
-                  <input
-                    type="tel"
-                    id="phone"
-                    name="phone"
-                    value={profileData.phone}
-                    onChange={handleProfileChange}
-                    placeholder="+91 98765 43210"
-                    className="input-base pl-11 pr-4 py-3"
-                    disabled={isSaving}
-                  />
-                </div>
-              </div>
             </div>
+            <p className="text-xs text-[var(--text-tertiary)]">
+              Your name and email are used across TransitOps. Role changes are handled by an administrator.
+            </p>
 
             <div className="flex gap-3 pt-4 border-t border-[var(--card-border)]">
               <button
@@ -299,12 +289,7 @@ const Settings = () => {
               
               {passwordData.newPassword && (
                 <div className="mt-2 space-y-1.5 animate-slide-down">
-                  <div className="h-1.5 rounded-full bg-[var(--card-border)] overflow-hidden">
-                    <div
-                      className="h-full rounded-full transition-all duration-500 ease-out"
-                      style={{ width: passwordStrength.width, backgroundColor: passwordStrength.color }}
-                    />
-                  </div>
+                  <ProgressBar value={passwordStrength.score * 20} tone={passwordStrength.tone} label="Password strength" />
                   <div className="flex items-center justify-between">
                     <p className="text-xs text-[var(--text-tertiary)]">
                       Strength: <span className={`font-semibold ${passwordStrength.textColor}`}>{passwordStrength.label}</span>

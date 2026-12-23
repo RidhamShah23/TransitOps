@@ -15,6 +15,7 @@ import {
 import VehicleTable from '../../components/fleet/VehicleTable';
 import FleetFilters from '../../components/fleet/FleetFilters';
 import AddVehicleModal from '../../components/fleet/AddVehicleModal';
+import VehicleDetailsDrawer from '../../components/fleet/VehicleDetailsDrawer';
 import LoadingSpinner from '../../components/ui/LoadingSpinner';
 import StatCard from '../../components/dashboard/StatCard';
 
@@ -24,10 +25,13 @@ const Fleet = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [showAddModal, setShowAddModal] = useState(false);
   const [editingVehicle, setEditingVehicle] = useState(null);
+  const [selectedVehicle, setSelectedVehicle] = useState(null);
   const [filters, setFilters] = useState({ status: '', type: '', search: '' });
-  const { isFleetManager, isAdmin } = useAuth();
+  const { isFleetManager } = useAuth();
 
-  const canManage = isFleetManager || isAdmin;
+  // Backend only allows FLEET_MANAGER to mutate vehicles (Admin is read-only
+  // on operational data), so the UI must not offer those actions to Admin.
+  const canManage = isFleetManager;
 
   const fetchVehicles = useCallback(async () => {
     setIsLoading(true);
@@ -58,7 +62,8 @@ const Fleet = () => {
         (v) =>
           v.name?.toLowerCase().includes(q) ||
           v.regNo?.toLowerCase().includes(q) ||
-          v.type?.toLowerCase().includes(q)
+          v.type?.toLowerCase().includes(q) ||
+          v.region?.toLowerCase().includes(q)
       );
     }
     setFilteredVehicles(result);
@@ -69,6 +74,7 @@ const Fleet = () => {
     try {
       await vehicleAPI.delete(id);
       toast.success('Vehicle deleted successfully');
+      setSelectedVehicle(null);
       fetchVehicles();
     } catch (err) {
       toast.error(err.response?.data?.error || 'Failed to delete vehicle');
@@ -77,6 +83,7 @@ const Fleet = () => {
 
   const handleEdit = (vehicle) => {
     setEditingVehicle(vehicle);
+    setSelectedVehicle(null);
     setShowAddModal(true);
   };
 
@@ -143,11 +150,25 @@ const Fleet = () => {
 
       {/* Stats Cards */}
       <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-        <StatCard icon={Truck} label="Total Vehicles" value={stats.total} />
-        <StatCard icon={Activity} label="Active" value={stats.active} />
-        <StatCard icon={TrendingUp} label="Available" value={stats.available} />
-        <StatCard icon={Wrench} label="In Shop" value={stats.inShop} />
-        <StatCard icon={AlertTriangle} label="Retired" value={stats.retired} />
+        <StatCard icon={Truck} label="Total Vehicles" value={stats.total} tone="brand" sub="Registered fleet" />
+        <StatCard
+          icon={Activity}
+          label="Active"
+          value={stats.active}
+          tone="blue"
+          sub={stats.total > 0 ? `${Math.round((stats.active / stats.total) * 100)}% of fleet` : 'Currently on trip'}
+          progress={stats.total > 0 ? (stats.active / stats.total) * 100 : 0}
+        />
+        <StatCard
+          icon={TrendingUp}
+          label="Available"
+          value={stats.available}
+          tone="green"
+          sub={stats.total > 0 ? `${Math.round((stats.available / stats.total) * 100)}% of fleet` : 'Ready to dispatch'}
+          progress={stats.total > 0 ? (stats.available / stats.total) * 100 : 0}
+        />
+        <StatCard icon={Wrench} label="In Shop" value={stats.inShop} tone="amber" sub={stats.inShop > 0 ? 'Under maintenance' : 'None in maintenance'} />
+        <StatCard icon={AlertTriangle} label="Retired" value={stats.retired} tone="gray" sub="Out of service" />
       </div>
 
       {/* Filters */}
@@ -166,9 +187,19 @@ const Fleet = () => {
           vehicles={filteredVehicles}
           onEdit={handleEdit}
           onDelete={handleDelete}
+          onView={setSelectedVehicle}
           canManage={canManage}
         />
       )}
+
+      {/* Vehicle detail drawer */}
+      <VehicleDetailsDrawer
+        vehicle={selectedVehicle}
+        onClose={() => setSelectedVehicle(null)}
+        onEdit={handleEdit}
+        onDelete={handleDelete}
+        canManage={canManage}
+      />
 
       {/* Add/Edit Modal */}
       {showAddModal && (

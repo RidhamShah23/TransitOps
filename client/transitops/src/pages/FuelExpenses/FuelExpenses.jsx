@@ -15,6 +15,8 @@ import {
 } from 'lucide-react';
 import FuelLogTable from './components/FuelLogTable';
 import ExpensesTable from './components/ExpensesTable';
+import { FuelLogDrawer, ExpenseDrawer } from './components/RecordDrawers';
+import { formatCurrency } from '../../utils/format';
 import AddFuelLogModal from './components/AddFuelLogModal';
 import AddExpenseModal from './components/AddExpenseModal';
 import LoadingSpinner from '../../components/ui/LoadingSpinner';
@@ -44,11 +46,15 @@ const FuelExpenses = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [showAddFuelModal, setShowAddFuelModal] = useState(false);
   const [showAddExpenseModal, setShowAddExpenseModal] = useState(false);
+  const [selectedFuelLog, setSelectedFuelLog] = useState(null);
+  const [selectedExpense, setSelectedExpense] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
   const { isFleetManager, isFinancialAnalyst, isAdmin } = useAuth();
 
-  const canManage = isFinancialAnalyst || isFleetManager || isAdmin;
-  const canView = canManage;
+  // Backend: reads for ADMIN/FLEET_MANAGER/FINANCIAL_ANALYST, writes for
+  // FLEET_MANAGER/FINANCIAL_ANALYST only (Admin is read-only here).
+  const canManage = isFinancialAnalyst || isFleetManager;
+  const canView = canManage || isAdmin;
 
   const fetchData = useCallback(async () => {
     setIsLoading(true);
@@ -197,21 +203,29 @@ const FuelExpenses = () => {
         <StatCard
           label="Total Fuel Volume"
           value={`${totalFuelLiters.toFixed(1)} L`}
+          tone="blue"
+          sub={`${fuelLogs.length} refuelling record${fuelLogs.length !== 1 ? 's' : ''}`}
           icon={Droplets}
         />
         <StatCard
           label="Total Fuel Cost"
-          value={`₹${totalFuelCost.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`}
+          value={formatCurrency(totalFuelCost)}
+          tone="brand"
+          sub="All fuel logs combined"
           icon={Fuel}
         />
         <StatCard
           label="Avg Fuel Rate"
-          value={`₹${avgFuelRate.toFixed(2)}/L`}
+          value={totalFuelLiters > 0 ? `₹${avgFuelRate.toFixed(2)}/L` : '—'}
+          tone="violet"
+          sub="Blended across all logs"
           icon={TrendingUp}
         />
         <StatCard
           label="Other Expenses"
-          value={`₹${totalExpenses.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`}
+          value={formatCurrency(totalExpenses)}
+          tone="red"
+          sub={`${expenses.length} expense record${expenses.length !== 1 ? 's' : ''} (toll + other)`}
           icon={IndianRupee}
         />
       </div>
@@ -256,10 +270,14 @@ const FuelExpenses = () => {
         </div>
       ) : (
         <>
-          {activeTab === 'fuel' && <FuelLogTable logs={filteredFuelLogs} canManage={canManage} />}
-          {activeTab === 'expenses' && <ExpensesTable expenses={filteredExpenses} canManage={canManage} />}
+          {activeTab === 'fuel' && <FuelLogTable logs={filteredFuelLogs} onView={setSelectedFuelLog} />}
+          {activeTab === 'expenses' && <ExpensesTable expenses={filteredExpenses} onView={setSelectedExpense} />}
         </>
       )}
+
+      {/* Record detail drawers */}
+      <FuelLogDrawer log={selectedFuelLog} onClose={() => setSelectedFuelLog(null)} />
+      <ExpenseDrawer expense={selectedExpense} onClose={() => setSelectedExpense(null)} />
 
       {/* Modals */}
       {showAddFuelModal && (

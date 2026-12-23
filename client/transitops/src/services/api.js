@@ -38,6 +38,8 @@ api.interceptors.response.use(
 export const authAPI = {
   signup: (data) => api.post('/auth/signup', data),
   login: (data) => api.post('/auth/login', data),
+  updateProfile: (data) => api.put('/auth/profile', data),
+  changePassword: (data) => api.post('/auth/change-password', data),
 };
 
 export const driverAPI = {
@@ -79,7 +81,7 @@ export const maintenanceAPI = {
 };
 
 export const analyticsAPI = {
-  getDashboardKPIs: () => api.get('/analytics/dashboard'),
+  getDashboardKPIs: (params) => api.get('/analytics/dashboard', { params }),
   getAnalytics: () => api.get('/analytics'),
   getVehicleStatus: () => api.get('/analytics/vehicle-status'),
   getTripStatus: () => api.get('/analytics/trip-status'),

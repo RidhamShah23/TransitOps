@@ -38,8 +38,10 @@ const Trips = () => {
   const [filters, setFilters] = useState({ status: '', search: '' });
   const { isDispatcher, isFleetManager, isSafetyOfficer, isAdmin } = useAuth();
 
-  const canManage = isDispatcher || isFleetManager || isAdmin;
-  const canView = canManage || isSafetyOfficer;
+  // Backend allows trip mutations for DISPATCHER/FLEET_MANAGER only
+  // (Admin is read-only on operational data and sees the same detail views).
+  const canManage = isDispatcher || isFleetManager;
+  const canView = canManage || isSafetyOfficer || isAdmin;
 
   const fetchTrips = useCallback(async () => {
     setIsLoading(true);
@@ -190,7 +192,7 @@ const Trips = () => {
           {canManage && (
             <button
               onClick={() => setShowAddModal(true)}
-              className="flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 text-white font-semibold shadow-lg shadow-amber-500/20 hover:shadow-xl transition-all duration-200 active:scale-[0.98]"
+              className="btn-primary"
             >
               <Plus className="w-5 h-5" />
               New Trip
@@ -201,11 +203,18 @@ const Trips = () => {
 
       {/* Stats Cards */}
       <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-        <StatCard icon={Route} label="Total Trips" value={stats.total} color="#64748b" />
-        <StatCard icon={Send} label="Active" value={stats.dispatched} color="#3b82f6" />
-        <StatCard icon={CheckCircle} label="Completed" value={stats.completed} color="#10b981" />
-        <StatCard icon={Clock} label="Drafts" value={stats.draft} color="#6b7280" />
-        <StatCard icon={AlertTriangle} label="Cancelled" value={stats.cancelled} color="#ef4444" />
+        <StatCard icon={Route} label="Total Trips" value={stats.total} tone="brand" sub="All recorded trips" />
+        <StatCard
+          icon={Send}
+          label="Active"
+          value={stats.dispatched}
+          tone="blue"
+          sub={stats.total > 0 ? `${Math.round((stats.dispatched / stats.total) * 100)}% of all trips` : 'Dispatched now'}
+          progress={stats.total > 0 ? (stats.dispatched / stats.total) * 100 : 0}
+        />
+        <StatCard icon={CheckCircle} label="Completed" value={stats.completed} tone="green" sub="Finished deliveries" />
+        <StatCard icon={Clock} label="Drafts" value={stats.draft} tone="gray" sub="Awaiting dispatch" />
+        <StatCard icon={AlertTriangle} label="Cancelled" value={stats.cancelled} tone="red" sub="Called off" />
       </div>
 
       {/* Tabs */}
@@ -280,6 +289,7 @@ const Trips = () => {
           onComplete={handleComplete}
           onCancel={handleCancel}
           isProcessing={isProcessing}
+          canManage={canManage}
         />
       )}
     </div>

@@ -67,16 +67,16 @@ async function seed() {
   // ---- SEED VEHICLES ----
   console.log('🚛 Seeding Vehicles...');
   const vehicles = await Vehicle.insertMany([
-    { regNo: 'GJ01AB1234', name: 'TATA TRUCK-01', type: 'Truck', capacity: 5000, odometer: 74200, acqCost: 2450000, status: 'ON_TRIP' },
-    { regNo: 'GJ01AB5678', name: 'TATA TRUCK-02', type: 'Truck', capacity: 8000, odometer: 123500, acqCost: 3200000, status: 'AVAILABLE' },
-    { regNo: 'GJ01CD9012', name: 'ASHOK LEYLAND-01', type: 'Truck', capacity: 12000, odometer: 210000, acqCost: 4100000, status: 'IN_SHOP' },
-    { regNo: 'MH02EF3456', name: 'FORCE VAN-01', type: 'Van', capacity: 1500, odometer: 45600, acqCost: 850000, status: 'AVAILABLE' },
-    { regNo: 'MH02EF7890', name: 'FORCE VAN-02', type: 'Van', capacity: 1200, odometer: 62300, acqCost: 780000, status: 'ON_TRIP' },
-    { regNo: 'DL03GH1234', name: 'MARuti MINI-01', type: 'Mini', capacity: 800, odometer: 38500, acqCost: 520000, status: 'AVAILABLE' },
-    { regNo: 'DL03GH5678', name: 'MARuti MINI-02', type: 'Mini', capacity: 1000, odometer: 89400, acqCost: 590000, status: 'RETIRED' },
-    { regNo: 'KA04IJ9012', name: 'EICHER BUS-01', type: 'Bus', capacity: 3000, odometer: 156700, acqCost: 2800000, status: 'AVAILABLE' },
-    { regNo: 'KA04IJ3456', name: 'EICHER BUS-02', type: 'Bus', capacity: 3500, odometer: 112300, acqCost: 2950000, status: 'IN_SHOP' },
-    { regNo: 'TN05KL7890', name: 'TATA TRUCK-03', type: 'Truck', capacity: 10000, odometer: 178900, acqCost: 3800000, status: 'AVAILABLE' },
+    { regNo: 'GJ01AB1234', name: 'TATA TRUCK-01', type: 'Truck', capacity: 5000, odometer: 74200, acqCost: 2450000, region: 'West', status: 'ON_TRIP' },
+    { regNo: 'GJ01AB5678', name: 'TATA TRUCK-02', type: 'Truck', capacity: 8000, odometer: 123500, acqCost: 3200000, region: 'West', status: 'AVAILABLE' },
+    { regNo: 'GJ01CD9012', name: 'ASHOK LEYLAND-01', type: 'Truck', capacity: 12000, odometer: 210000, acqCost: 4100000, region: 'West', status: 'IN_SHOP' },
+    { regNo: 'MH02EF3456', name: 'FORCE VAN-01', type: 'Van', capacity: 1500, odometer: 45600, acqCost: 850000, region: 'West', status: 'AVAILABLE' },
+    { regNo: 'MH02EF7890', name: 'FORCE VAN-02', type: 'Van', capacity: 1200, odometer: 62300, acqCost: 780000, region: 'Central', status: 'ON_TRIP' },
+    { regNo: 'DL03GH1234', name: 'MARuti MINI-01', type: 'Mini', capacity: 800, odometer: 38500, acqCost: 520000, region: 'North', status: 'AVAILABLE' },
+    { regNo: 'DL03GH5678', name: 'MARuti MINI-02', type: 'Mini', capacity: 1000, odometer: 89400, acqCost: 590000, region: 'North', status: 'RETIRED' },
+    { regNo: 'KA04IJ9012', name: 'EICHER BUS-01', type: 'Bus', capacity: 3000, odometer: 156700, acqCost: 2800000, region: 'South', status: 'AVAILABLE' },
+    { regNo: 'KA04IJ3456', name: 'EICHER BUS-02', type: 'Bus', capacity: 3500, odometer: 112300, acqCost: 2950000, region: 'South', status: 'IN_SHOP' },
+    { regNo: 'TN05KL7890', name: 'TATA TRUCK-03', type: 'Truck', capacity: 10000, odometer: 178900, acqCost: 3800000, region: 'South', status: 'AVAILABLE' },
   ]);
   console.log(`   Created ${vehicles.length} vehicles\n`);
 
